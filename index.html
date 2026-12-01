@@ -1,0 +1,1735 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>aeroGUI</title>
+<style>
+  :root{
+    --paper:#e8edf1; --panel:#f6f8fa; --ink:#1d2830; --muted:#5d6b76; --line:#c9d3da;
+    --domain:#0b6e99; --geom:#d9822b; --focus:#0b6e99;
+    --sans: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, "SF Mono", Consolas, "Liberation Mono", monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{font-family:var(--sans);color:var(--ink);background:var(--paper);display:flex;font-size:14px}
+  aside{width:320px;min-width:320px;height:100%;overflow-y:auto;background:var(--panel);border-right:1px solid var(--line);padding:16px}
+  main{flex:1;position:relative;min-width:0}
+  #view{position:absolute;inset:0;overflow:hidden}
+  #view canvas{display:block;position:absolute;left:0;top:0}
+  h1{font-size:20px;margin:0 0 2px;letter-spacing:.2px}
+  .sub{color:var(--muted);margin:0 0 14px;font-size:12.5px}
+  fieldset{border:1px solid var(--line);border-radius:6px;margin:0 0 14px;padding:10px 12px 12px}
+  legend{padding:0 6px;font-weight:600}
+  button, .btn{font:inherit;background:#fff;color:var(--ink);border:1px solid #9fb0bb;border-radius:5px;padding:6px 10px;cursor:pointer}
+  button:hover,.btn:hover{background:#eef3f6}
+  button.primary,.btn.primary{background:var(--domain);border-color:var(--domain);color:#fff}
+  button.primary:hover,.btn.primary:hover{background:#095a7c}
+  button:focus-visible,input:focus-visible,select:focus-visible,.btn:focus-within{outline:2px solid var(--focus);outline-offset:2px}
+  .row{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
+  .grid3{display:grid;grid-template-columns:44px 1fr 1fr;gap:6px 8px;align-items:center;margin-top:8px}
+  .grid3 .h{color:var(--muted);font-size:12px}
+  .grid4{display:grid;grid-template-columns:44px 1fr 1fr 1fr;gap:6px 8px;align-items:center;margin-top:8px}
+  .grid4 .h{color:var(--muted);font-size:12px}
+  input[type=number],select{width:100%;font-family:var(--mono);font-size:13px;padding:5px 6px;border:1px solid #9fb0bb;border-radius:4px;background:#fff;color:var(--ink)}
+  input[type=file]{display:none}
+  label.chk{display:flex;gap:6px;align-items:center;margin-top:8px}
+  ul#files{list-style:none;margin:8px 0 0;padding:0}
+  ul#files li{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-top:1px solid var(--line);font-size:13px}
+  ul#files li span.n{font-family:var(--mono);color:var(--muted)}
+  ul#files button{padding:0 7px;line-height:20px}
+  .info{font-family:var(--mono);font-size:12px;color:var(--muted);line-height:1.6;margin-top:8px}
+  .empty{color:var(--muted);font-size:13px;margin-top:8px}
+  textarea{width:100%;height:220px;margin-top:8px;font-family:var(--mono);font-size:11.5px;border:1px solid #9fb0bb;border-radius:4px;padding:6px;background:#fff;color:var(--ink);resize:vertical}
+  [hidden]{display:none !important}
+  .tabs{display:flex;margin-top:12px;border-bottom:1px solid var(--line)}
+  .tab{flex:1;border:0;background:none;padding:8px;border-bottom:2px solid transparent;border-radius:0}
+  .tab.on{color:var(--domain);border-bottom-color:var(--domain);font-weight:600}
+  ul#files li{cursor:pointer;padding:6px 4px}
+  ul#files li.sel{background:#e6eff5}
+  nav{width:150px;min-width:150px;background:#fff;border-right:1px solid var(--line);padding:14px 8px}
+  nav button{display:block;width:100%;text-align:left;border:0;background:none;padding:9px 10px;border-radius:5px;margin-bottom:2px}
+  .navg{font-weight:700;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin:14px 10px 4px}
+  nav button[aria-current=true]{background:#e3edf3;color:var(--domain);font-weight:600}
+  .so-row.wide{grid-template-columns:150px 1fr}
+  details{margin-top:8px} summary{cursor:pointer;font-weight:600}
+  .stl-ctl{display:grid;grid-template-columns:34px 1fr 1fr 1.4fr;gap:6px;margin-top:6px;align-items:center}
+  input[type=color]{width:34px;height:28px;padding:0;border:1px solid #9fb0bb;border-radius:4px;background:#fff}
+  #vbar{position:absolute;top:10px;right:12px;display:flex;gap:4px;background:rgba(246,248,250,.92);border:1px solid var(--line);border-radius:6px;padding:4px}
+  #vbar button{padding:4px 8px;font-family:var(--mono);font-size:12px}
+  input[type=text]{width:100%;font-family:var(--mono);font-size:13px;padding:5px 6px;border:1px solid #9fb0bb;border-radius:4px;background:#fff;color:var(--ink)}
+  #soHead{margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font-weight:600;font-size:13px}
+  .so{border:1px solid var(--line);border-radius:6px;background:#fff;padding:8px 8px 10px;margin-top:8px}
+  .so-head{display:flex;gap:6px;align-items:center}
+  .so-head .sw{width:10px;height:10px;border-radius:2px;flex:none}
+  .so-head .kind{font-size:12px;color:var(--muted);flex:none}
+  .so-head button{padding:0 7px;line-height:20px;flex:none}
+  .so-row{display:grid;grid-template-columns:54px 1fr 1fr 1fr;gap:6px;align-items:center;margin-top:6px}
+  .so-row .h{color:var(--muted);font-size:12px}
+  .so-row select{grid-column:2 / span 3}
+  .so-warn{color:#b3361f;font-size:12px;margin-top:6px}
+  #legend{position:absolute;left:12px;bottom:12px;background:rgba(246,248,250,.92);border:1px solid var(--line);border-radius:5px;padding:6px 10px;font-size:12px;color:var(--muted);pointer-events:none}
+  #legend i{display:inline-block;width:18px;height:0;border-top:3px solid;vertical-align:middle;margin-right:5px}
+  #drop{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(11,110,153,.12);border:3px dashed var(--domain);font-size:18px;color:var(--domain);pointer-events:none}
+  #wm{position:absolute;right:16px;bottom:12px;z-index:5;pointer-events:none;user-select:none;font-family:var(--sans);font-size:20px;font-weight:700;letter-spacing:.6px;color:rgba(11,110,153,.38);text-shadow:0 0 3px rgba(255,255,255,.7)}
+  .wm-side{margin:6px 0 2px;text-align:center;font-size:11.5px;color:var(--muted);user-select:none}
+  #stepBusy{color:var(--domain);font-size:12.5px;margin-top:8px}
+  @media (max-width:760px){ body{flex-direction:column} aside{width:100%;min-width:0;height:48%;border-right:0;border-bottom:1px solid var(--line)} main{height:52%} }
+</style>
+</head>
+<body>
+
+<nav id="nav" aria-label="Setup steps"></nav>
+<aside>
+  <h1>aeroGUI</h1>
+  <div class="wm-side">aeroGUI by benykla</div>
+  <p class="sub">OpenFOAM 13 (Foundation) case setup. Z is up, units are metres. STEP and OBJ files are converted in the browser and exported as STL.</p>
+
+  <fieldset>
+    <legend>Geometry</legend>
+    <div class="row">
+      <label class="btn primary" tabindex="0" id="importBtn">Impor Geometri
+        <input type="file" id="file" accept=".stl,.obj,.stp,.step" multiple>
+      </label>
+      <button id="clearBtn" title="Remove all imported geometry">Clear</button>
+    </div>
+    <div class="row">
+      <button id="addSoBtn" aria-expanded="false" aria-controls="soMenu" title="Box, sphere or cylinder for refinement surfaces / regions">+ Add searchable object</button>
+    </div>
+    <div class="row" id="soMenu" hidden>
+      <button data-t="box">Box</button>
+      <button data-t="sphere">Sphere</button>
+      <button data-t="cylinder">Cylinder</button>
+    </div>
+    <div class="row">
+      <label for="stepQ" style="min-width:64px">STEP mesh</label>
+      <select id="stepQ" style="flex:1" title="Tessellation fineness used when converting STEP (.stp/.step) to a triangle surface">
+        <option value="0.004">coarse</option>
+        <option value="0.001" selected>medium</option>
+        <option value="0.0003">fine</option>
+        <option value="0.0001">very fine</option>
+      </select>
+    </div>
+    <div class="row">
+      <label for="stepSplit" style="min-width:64px">STEP parts</label>
+      <select id="stepSplit" style="flex:1" title="How bodies inside a STEP file become OpenFOAM surfaces">
+        <option value="split" selected>one surface per body</option>
+        <option value="merge">merge into one surface</option>
+      </select>
+    </div>
+    <div id="stepBusy" hidden></div>
+    <div class="row">
+      <label for="units" style="min-width:64px">STL units</label>
+      <select id="units" style="flex:1">
+        <option value="1">metres</option>
+        <option value="0.001">millimetres</option>
+        <option value="0.01">centimetres</option>
+        <option value="0.0254">inches</option>
+      </select>
+    </div>
+    <div class="tabs" role="tablist">
+      <button id="tabTri" class="tab on" role="tab">TriSurfaces</button>
+      <button id="tabSo" class="tab" role="tab">Searchable Objects</button>
+    </div>
+    <div id="triWrap">
+      <ul id="files"></ul>
+      <div class="empty" id="emptyMsg">No geometry yet. Import an STL, OBJ or STEP file, or drop one onto the view.</div>
+      <div class="info" id="bboxInfo"></div>
+      <div id="stlProps"></div>
+    </div>
+    <div id="soWrap" hidden>
+      <div id="soHead" hidden>Searchable objects</div>
+      <div id="soList"></div>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>blockMesh domain</legend>
+    <div class="grid4">
+      <span></span><span class="h">x</span><span class="h">y</span><span class="h">z</span>
+      <span class="h">min</span>
+      <input type="number" step="any" id="minx" value="-1"><input type="number" step="any" id="miny" value="-1"><input type="number" step="any" id="minz" value="0">
+      <span class="h">max</span>
+      <input type="number" step="any" id="maxx" value="1"><input type="number" step="any" id="maxy" value="1"><input type="number" step="any" id="maxz" value="2">
+      <span class="h">cells</span>
+      <input type="number" min="1" step="1" id="nx" value="20"><input type="number" min="1" step="1" id="ny" value="20"><input type="number" min="1" step="1" id="nz" value="20">
+      <span class="h" title="Cell size in metres; editing sets the cell count">size</span>
+      <input type="number" step="any" min="0" id="dsx" aria-label="Cell size x"><input type="number" step="any" min="0" id="dsy" aria-label="Cell size y"><input type="number" step="any" min="0" id="dsz" aria-label="Cell size z">
+    </div>
+    <div class="row">
+      <label for="pad" style="min-width:64px">Padding</label>
+      <input type="number" step="any" min="0" id="pad" value="0" style="flex:1" title="Distance added on every side when fitting">
+      <span style="color:var(--muted)">m</span>
+    </div>
+    <div class="row">
+      <button class="primary" id="fitBtn" disabled>Fit to bounding box</button>
+    </div>
+    <div class="info" id="meshInfo"></div>
+    <label class="chk"><input type="checkbox" id="showGrid" checked> Show grid lines</label>
+  </fieldset>
+
+  <fieldset>
+    <legend>Boundaries</legend>
+    <div id="bcForm"></div>
+  </fieldset>
+
+  <fieldset>
+    <legend>system/blockMeshDict</legend>
+    <div class="row"><button id="dlBtn">Download</button><button id="copyBtn">Copy</button></div>
+    <textarea id="dict" readonly spellcheck="false"></textarea>
+  </fieldset>
+
+  <fieldset>
+    <legend>SnappyHexMesh settings</legend>
+    <div id="snapForm"></div>
+  </fieldset>
+
+  <fieldset>
+    <legend>system/snappyHexMeshDict</legend>
+    <div class="row"><button id="dlSnappyBtn">Download</button><button id="copySnappyBtn">Copy</button></div>
+    <textarea id="snappy" readonly spellcheck="false" placeholder="Add a searchable object to generate its geometry and refinement entries."></textarea>
+  </fieldset>
+  <fieldset>
+    <legend>Solver</legend>
+    <div id="solverForm"></div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Parallel</legend>
+    <div id="parForm"></div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Export Case</legend>
+    <div id="caseForm"></div>
+    <div class="row"><button class="primary" id="zipBtn">Download case (.zip)</button></div>
+    <div class="info">Contains system/blockMeshDict, surfaceFeaturesDict, snappyHexMeshDict, controlDict (with optional function objects; plus decomposeParDict if parallel), constant/momentumTransport, physicalProperties (incompressible) and the STLs (binary, in metres) in constant/triSurface. Run order: blockMesh, surfaceFeatures, snappyHexMesh. Also system/fvSchemes, fvSolution, the 0/ fields and, for compressible solvers, physicalProperties (thermophysical), g and pRef.</div>
+  </fieldset>
+  <fieldset>
+    <legend>Numerical Schemes</legend>
+    <div id="schForm"></div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Solution Algorithm</legend>
+    <div id="algForm"></div>
+  </fieldset>
+  <fieldset><legend>Transport Properties</legend><div id="trForm"></div></fieldset>
+  <fieldset><legend>Turbulence Properties</legend><div id="tuForm"></div></fieldset>
+  <fieldset><legend>Initial Conditions</legend><div id="icForm"></div></fieldset>
+  <fieldset><legend>Boundary Conditions</legend><div id="pbcForm"></div></fieldset>
+</aside>
+
+<main>
+  <div id="view"></div>
+  <div id="legend">
+    <span><i style="border-color:var(--geom)"></i>geometry bounds</span>&nbsp;&nbsp;
+    <span><i style="border-color:var(--domain)"></i>blockMesh domain</span>&nbsp;&nbsp;
+    <span><i style="border-color:#8a4fbf"></i>refinement region</span>&nbsp;&nbsp;
+    <span><i style="border-color:#c2417a"></i>refinement surface</span>
+  </div>
+  <div id="drop">Drop STL / OBJ / STEP files to import</div>
+  <div id="wm">aeroGUI by benykla</div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/TrackballControls.js"></script>
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+
+  // ---------- Scene ----------
+  const view = $('view');
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setClearColor(0xf3f6f8);
+  view.appendChild(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  const perspCam = new THREE.PerspectiveCamera(45, 1, 0.01, 10000);
+  const orthoCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.01, 10000);
+  let camera = perspCam;   // switched by the Persp / Ortho button
+  camera.up.set(0, 0, 1);              // OpenFOAM convention: Z up
+  camera.position.set(4, -5, 3);
+  // Two interaction modes: free rotation about every axis (trackball) and Z-up orbit.
+  const orbit = new THREE.OrbitControls(camera, renderer.domElement);
+  orbit.enableDamping = true; orbit.enabled = false;
+  const track = new THREE.TrackballControls(camera, renderer.domElement);
+  track.rotateSpeed = 2.5; track.staticMoving = true;
+  let controls = track;
+
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8899aa, 0.85));
+  const sun = new THREE.DirectionalLight(0xffffff, 0.6);
+  sun.position.set(3, -4, 6);
+  scene.add(sun);
+
+  const geomGroup = new THREE.Group();   // imported STLs
+  const overlay = new THREE.Group();     // domain box, grid, bbox
+  scene.add(geomGroup, overlay);
+
+  // ---------- Orientation gizmo (top-left of the view, outside the domain) ----------
+  const gScene = new THREE.Scene();
+  const gCam = new THREE.OrthographicCamera(-1.9, 1.9, 1.9, -1.9, 0.1, 20);
+  gCam.up.set(0, 0, 1);
+  const GIZMO_PX = 116, GIZMO_MARGIN = 10;
+  (function buildGizmo() {
+    const defs = [
+      { label: 'X', dir: new THREE.Vector3(1, 0, 0), color: 0xd62f2f, css: '#d62f2f' },
+      { label: 'Y', dir: new THREE.Vector3(0, 1, 0), color: 0x2e9e44, css: '#2e9e44' },
+      { label: 'Z', dir: new THREE.Vector3(0, 0, 1), color: 0x1f5fd1, css: '#1f5fd1' }
+    ];
+    const up = new THREE.Vector3(0, 1, 0);
+    defs.forEach(d => {
+      const mat = new THREE.MeshBasicMaterial({ color: d.color, depthTest: true });
+      const q = new THREE.Quaternion().setFromUnitVectors(up, d.dir);
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.85, 16), mat);
+      shaft.position.copy(d.dir).multiplyScalar(0.425); shaft.quaternion.copy(q);
+      const head = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.3, 20), mat);
+      head.position.copy(d.dir).multiplyScalar(1.0); head.quaternion.copy(q);
+      // short stub on the negative side so the full axis line reads clearly
+      const stub = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.4, 12),
+        new THREE.MeshBasicMaterial({ color: d.color, transparent: true, opacity: 0.35 }));
+      stub.position.copy(d.dir).multiplyScalar(-0.2); stub.quaternion.copy(q);
+      // letter label
+      const c = document.createElement('canvas'); c.width = c.height = 64;
+      const g = c.getContext('2d');
+      g.font = '700 46px "Segoe UI", system-ui, Arial, sans-serif';
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.lineWidth = 8; g.strokeStyle = 'rgba(243,246,248,0.95)'; g.strokeText(d.label, 32, 34);
+      g.fillStyle = d.css; g.fillText(d.label, 32, 34);
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false }));
+      sp.position.copy(d.dir).multiplyScalar(1.5); sp.scale.setScalar(0.62);
+      gScene.add(shaft, head, stub, sp);
+    });
+    gScene.add(new THREE.Mesh(new THREE.SphereGeometry(0.09, 16, 12), new THREE.MeshBasicMaterial({ color: 0x1d2830 })));
+  })();
+
+  function renderAll() {
+    const w = view.clientWidth, h = view.clientHeight;
+    renderer.autoClear = false;
+    renderer.setScissorTest(false);
+    renderer.setViewport(0, 0, w, h);
+    renderer.clear();
+    renderer.render(scene, camera);
+
+    // gizmo follows the main camera's orientation
+    const size = Math.min(GIZMO_PX, Math.floor(Math.min(w, h) * 0.4));
+    gCam.quaternion.copy(camera.quaternion);
+    gCam.position.set(0, 0, 6).applyQuaternion(camera.quaternion);
+    renderer.setViewport(GIZMO_MARGIN, h - size - GIZMO_MARGIN, size, size);
+    renderer.setScissor(GIZMO_MARGIN, h - size - GIZMO_MARGIN, size, size);
+    renderer.setScissorTest(true);
+    renderer.clearDepth();
+    renderer.render(gScene, gCam);
+    renderer.setScissorTest(false);
+  }
+
+  function resize() {
+    const w = view.clientWidth, h = view.clientHeight;
+    renderer.setSize(w, h, false);
+    renderer.domElement.style.width = w + 'px';
+    renderer.domElement.style.height = h + 'px';
+    const asp = w / Math.max(h, 1);
+    perspCam.aspect = asp; perspCam.updateProjectionMatrix();
+    track.handleResize();
+    orthoCam.left = orthoCam.bottom * asp; orthoCam.right = orthoCam.top * asp; orthoCam.updateProjectionMatrix();
+  }
+  let roPending = false;
+  new ResizeObserver(() => {
+    if (roPending) return;
+    roPending = true;
+    requestAnimationFrame(() => { roPending = false; resize(); });
+  }).observe(view);
+  resize();
+  (function loop() { requestAnimationFrame(loop); controls.update(); renderAll(); })();
+
+  // ---------- STL parsing (binary + ASCII) ----------
+  function parseSTL(buffer) {
+    const dv = new DataView(buffer);
+    let positions;
+    if (buffer.byteLength >= 84) {
+      const n = dv.getUint32(80, true);
+      if (84 + n * 50 === buffer.byteLength) {
+        positions = new Float32Array(n * 9);
+        let o = 84, p = 0;
+        for (let i = 0; i < n; i++) {
+          o += 12; // skip normal
+          for (let k = 0; k < 9; k++, o += 4) positions[p++] = dv.getFloat32(o, true);
+          o += 2;
+        }
+        return positions;
+      }
+    }
+    const text = new TextDecoder().decode(buffer);
+    const re = /vertex\s+([-+0-9.eE]+)\s+([-+0-9.eE]+)\s+([-+0-9.eE]+)/g;
+    const out = [];
+    let m;
+    while ((m = re.exec(text))) out.push(+m[1], +m[2], +m[3]);
+    if (out.length === 0 || out.length % 9) throw new Error('Not a valid STL file');
+    return new Float32Array(out);
+  }
+
+  // ---------- Wavefront OBJ: vertices + polygonal faces (fan-triangulated); groups/materials are ignored ----------
+  function parseOBJ(text) {
+    const V = [], out = [];
+    for (const raw of text.split(/\r?\n/)) {
+      const l = raw.trim();
+      if (l.startsWith('v ')) { const a = l.split(/\s+/); V.push([+a[1], +a[2], +a[3]]); }
+      else if (l.startsWith('f ')) {
+        const idx = l.slice(2).trim().split(/\s+/).map(t => { const i = parseInt(t, 10); return i < 0 ? V.length + i : i - 1; });
+        for (let k = 1; k < idx.length - 1; k++) {
+          [idx[0], idx[k], idx[k + 1]].forEach(i => {
+            const v = V[i];
+            if (!v) throw new Error('Bad face index in OBJ file');
+            out.push(v[0], v[1], v[2]);
+          });
+        }
+      }
+    }
+    if (!out.length) throw new Error('No faces found in OBJ file');
+    return new Float32Array(out);
+  }
+
+  // ---------- STEP (.stp/.step) import via occt-import-js (OpenCascade WASM) ----------
+  const OCCT_BASE = 'https://cdn.jsdelivr.net/npm/occt-import-js@0.0.23/dist/';
+  let occtPromise = null;
+  function loadOcct() {
+    if (occtPromise) return occtPromise;
+    occtPromise = new Promise((resolve, reject) => {
+      const sc = document.createElement('script');
+      sc.src = OCCT_BASE + 'occt-import-js.js';
+      sc.onload = () => occtimportjs({ locateFile: n => OCCT_BASE + n }).then(resolve, reject);
+      sc.onerror = () => reject(new Error('Could not load the STEP reader (needs internet access to cdn.jsdelivr.net).'));
+      document.head.appendChild(sc);
+    }).catch(e => { occtPromise = null; throw e; });
+    return occtPromise;
+  }
+
+  // Convert one OCCT mesh (indexed) into a flat triangle-soup Float32Array, scaled from mm into the selected unit
+  function occtMeshToPositions(m, k) {
+    const pos = m.attributes.position.array, idx = m.index ? m.index.array : null;
+    const nTri = idx ? idx.length / 3 : pos.length / 9;
+    const out = new Float32Array(nTri * 9);
+    for (let t = 0; t < nTri; t++) for (let c = 0; c < 3; c++) {
+      const v = idx ? idx[t * 3 + c] : t * 3 + c;
+      out[t * 9 + c * 3] = pos[v * 3] * k;
+      out[t * 9 + c * 3 + 1] = pos[v * 3 + 1] * k;
+      out[t * 9 + c * 3 + 2] = pos[v * 3 + 2] * k;
+    }
+    return out;
+  }
+
+  async function addSTEP(name, buffer) {
+    const occt = await loadOcct();
+    const defl = parseFloat($('stepQ').value) || 0.001;
+    const res = occt.ReadStepFile(new Uint8Array(buffer), {
+      linearUnit: 'millimeter', linearDeflectionType: 'bounding_box_ratio',
+      linearDeflection: defl, angularDeflection: 0.5
+    });
+    if (!res || !res.success || !res.meshes || !res.meshes.length) throw new Error('Could not read this STEP file (no solids/surfaces found).');
+    // OCCT returns millimetres; convert so that, after the selected "STL units" scale, the model is in true metres
+    const k = 0.001 / parseFloat($('units').value);
+    const base = name.replace(/\.(stp|step)$/i, '');
+    const parts = res.meshes.filter(m => m.attributes && m.attributes.position && m.attributes.position.array.length);
+    if (!parts.length) throw new Error('STEP file contains no triangulated geometry.');
+    if ($('stepSplit').value === 'merge' || parts.length === 1) {
+      const arrs = parts.map(m => occtMeshToPositions(m, k));
+      const tot = arrs.reduce((a, b) => a + b.length, 0), all = new Float32Array(tot);
+      let o = 0; arrs.forEach(a => { all.set(a, o); o += a.length; });
+      addSTL(base + '.stp', null, all);
+    } else {
+      parts.forEach((m, i) => {
+        const nm = (m.name || '').replace(/[^A-Za-z0-9_]/g, '_').replace(/^_+|_+$/g, '').slice(0, 40);
+        addSTL(base + '_' + (i + 1) + (nm ? '_' + nm : '') + '.stp', null, occtMeshToPositions(m, k));
+      });
+    }
+    return parts.length;
+  }
+
+  // ---------- Geometry handling ----------
+  const items = []; // {name, mesh, tris}
+  const palette = [0x8fa3b3, 0xa8b59a, 0xb7a5c0, 0xc4b08a, 0x9bb8bd, 0xc2a0a0];
+
+  function addSTL(name, buffer, preParsed) {
+    const positions = preParsed || parseSTL(buffer);
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geo.computeVertexNormals();
+    const mat = new THREE.MeshStandardMaterial({
+      color: STL_COLORS[items.length % STL_COLORS.length], roughness: 0.75, metalness: 0.05,
+      side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1
+    });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, 35),
+      new THREE.LineBasicMaterial({ color: 0x3a4750 })));
+    geomGroup.add(mesh);
+    items.push({ name, mesh, tris: positions.length / 9, positions, color: STL_COLORS[items.length % STL_COLORS.length], lmin: 2, lmax: 2, patch: 'wall', feat: true, fAngle: 150, fLevel: 2 });
+    applyUnits();
+  }
+
+  function applyUnits() {
+    const s = parseFloat($('units').value);
+    items.forEach(it => it.mesh.scale.setScalar(s));
+    renderFileList();
+    updateBBox();
+  }
+
+  function geometryBox() {
+    if (!items.length) return null;
+    geomGroup.updateMatrixWorld(true);
+    return new THREE.Box3().setFromObject(geomGroup);
+  }
+
+  const fmt = v => (Math.abs(v) < 1e-12 ? 0 : v).toFixed(4).replace(/\.?0+$/, '') || '0';
+
+
+  let bboxHelper = null;
+  function updateBBox() {
+    if (bboxHelper) { overlay.remove(bboxHelper); bboxHelper.geometry.dispose(); bboxHelper = null; }
+    const b = geometryBox();
+    if (!b) { $('bboxInfo').textContent = ''; return; }
+    bboxHelper = new THREE.Box3Helper(b, new THREE.Color(0xd9822b));
+    overlay.add(bboxHelper);
+    const s = b.getSize(new THREE.Vector3());
+    $('bboxInfo').innerHTML =
+      'min&nbsp; ' + fmt(b.min.x) + '  ' + fmt(b.min.y) + '  ' + fmt(b.min.z) + '<br>' +
+      'max&nbsp; ' + fmt(b.max.x) + '  ' + fmt(b.max.y) + '  ' + fmt(b.max.z) + '<br>' +
+      'size ' + fmt(s.x) + '  ' + fmt(s.y) + '  ' + fmt(s.z) + ' m';
+  }
+
+  // ---------- blockMesh domain + grid ----------
+  const num = id => parseFloat($(id).value);
+  const cnt = id => Math.max(1, Math.round(num(id)) || 1);
+  let domainObj = null;
+
+  function domain() {
+    return {
+      min: [num('minx'), num('miny'), num('minz')],
+      max: [num('maxx'), num('maxy'), num('maxz')],
+      n: [cnt('nx'), cnt('ny'), cnt('nz')]
+    };
+  }
+
+  function rebuildDomain() {
+    if (domainObj) {
+      overlay.remove(domainObj);
+      domainObj.traverse(o => o.geometry && o.geometry.dispose());
+      domainObj = null;
+    }
+    const d = domain();
+    const valid = d.min.every(isFinite) && d.max.every(isFinite) && d.min.every((v, i) => d.max[i] > v);
+    if (!valid) {
+      $('meshInfo').textContent = 'Each max must be larger than its min.';
+      writeDict(null);
+      return;
+    }
+    const [x0, y0, z0] = d.min, [x1, y1, z1] = d.max, [nx, ny, nz] = d.n;
+    const g = new THREE.Group();
+
+    // outline
+    const box = new THREE.Box3(new THREE.Vector3(x0, y0, z0), new THREE.Vector3(x1, y1, z1));
+    g.add(new THREE.Box3Helper(box, new THREE.Color(0x0b6e99)));
+
+    // grid lines on the six faces
+    if ($('showGrid').checked) {
+      const P = [];
+      const seg = (a, b) => P.push(a[0], a[1], a[2], b[0], b[1], b[2]);
+      const lin = (a, b, n, i) => a + (b - a) * i / n;
+      const stride = n => Math.max(1, Math.ceil(n / 200)); // keep line count sane
+      const sx = stride(nx), sy = stride(ny), sz = stride(nz);
+      for (const z of [z0, z1]) {                       // faces normal to z
+        for (let i = 0; i <= nx; i += sx) { const x = lin(x0, x1, nx, i); seg([x, y0, z], [x, y1, z]); }
+        for (let j = 0; j <= ny; j += sy) { const y = lin(y0, y1, ny, j); seg([x0, y, z], [x1, y, z]); }
+      }
+      for (const y of [y0, y1]) {                       // faces normal to y
+        for (let i = 0; i <= nx; i += sx) { const x = lin(x0, x1, nx, i); seg([x, y, z0], [x, y, z1]); }
+        for (let k = 0; k <= nz; k += sz) { const z = lin(z0, z1, nz, k); seg([x0, y, z], [x1, y, z]); }
+      }
+      for (const x of [x0, x1]) {                       // faces normal to x
+        for (let j = 0; j <= ny; j += sy) { const y = lin(y0, y1, ny, j); seg([x, y, z0], [x, y, z1]); }
+        for (let k = 0; k <= nz; k += sz) { const z = lin(z0, z1, nz, k); seg([x, y0, z], [x, y1, z]); }
+      }
+      const lg = new THREE.BufferGeometry();
+      lg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+      g.add(new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0x0b6e99, transparent: true, opacity: 0.28 })));
+    }
+
+    domainObj = g;
+    overlay.add(g);
+
+    const dx = (x1 - x0) / nx, dy = (y1 - y0) / ny, dz = (z1 - z0) / nz;
+    $('meshInfo').innerHTML =
+      'size ' + fmt(x1 - x0) + ' × ' + fmt(y1 - y0) + ' × ' + fmt(z1 - z0) + ' m<br>' +
+      'cell ' + fmt(dx) + ' × ' + fmt(dy) + ' × ' + fmt(dz) + ' m<br>' +
+      'total ' + (nx * ny * nz).toLocaleString() + ' cells';
+    ['dsx', 'dsy', 'dsz'].forEach((id, i) => { if (document.activeElement.id !== id) $(id).value = +[dx, dy, dz][i].toPrecision(4); });
+    writeDict(d);
+  }
+
+  function writeDict(d) {
+    updateSnippet();
+    if (!d) { $('dict').value = ''; return; }
+    const [x0, y0, z0] = d.min, [x1, y1, z1] = d.max, [nx, ny, nz] = d.n;
+    const v = [
+      [x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0],
+      [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]
+    ].map(p => '    (' + p.map(fmt).join(' ') + ')').join('\n');
+    $('dict').value =
+`/*--------------------------------*- C++ -*----------------------------------*\\
+  Generated by aeroGUI
+\\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      blockMeshDict;
+}
+
+scale 1;
+
+vertices
+(
+${v}
+);
+
+blocks
+(
+    hex (0 1 2 3 4 5 6 7) (${nx} ${ny} ${nz}) simpleGrading (1 1 1)
+);
+
+edges
+(
+);
+
+boundary
+(
+${boundaryText()}
+);
+
+// ************************************************************************* //
+`;
+  }
+
+  // ---------- Fit to bounding box ----------
+  function fitToBBox() {
+    const b = geometryBox();
+    if (!b) return;
+    const p = Math.max(0, num('pad') || 0);
+    const set = (id, v) => { $(id).value = +v.toFixed(6); };
+    set('minx', b.min.x - p); set('miny', b.min.y - p); set('minz', b.min.z - p);
+    set('maxx', b.max.x + p); set('maxy', b.max.y + p); set('maxz', b.max.z + p);
+    rebuildDomain();
+  }
+
+  function frameAll() {
+    const b = new THREE.Box3();
+    const gb = geometryBox();
+    if (gb) b.union(gb);
+    const d = domain();
+    if (d.min.every(isFinite) && d.max.every(isFinite)) {
+      b.expandByPoint(new THREE.Vector3(...d.min));
+      b.expandByPoint(new THREE.Vector3(...d.max));
+    }
+    if (b.isEmpty()) return;
+    const c = b.getCenter(new THREE.Vector3());
+    const r = b.getSize(new THREE.Vector3()).length() * 0.5 || 1;
+    const dist = r / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2)) * 0.9;
+    const dir = new THREE.Vector3(0.7, -0.9, 0.55).normalize();
+    camera.position.copy(c).addScaledVector(dir, dist);
+    camera.near = dist / 1000; camera.far = dist * 20;
+    if (camera.isOrthographicCamera) setOrthoView(r * 1.15);
+    camera.updateProjectionMatrix();
+    controls.target.copy(c);
+    controls.update();
+  }
+
+  // ---------- Searchable objects (snappyHexMesh) ----------
+  const sos = [];
+  const soCount = { box: 0, sphere: 0, cylinder: 0 };
+  let soSeq = 0;
+  const soGroup = new THREE.Group();
+  overlay.add(soGroup);
+  const SO_COLOR = { region: 0x8a4fbf, surface: 0xc2417a };
+  const SO_TYPE = { box: 'searchableBox', sphere: 'searchableSphere', cylinder: 'searchableCylinder' };
+  const SO_LABEL = { box: 'Box', sphere: 'Sphere', cylinder: 'Cylinder' };
+  const Y_AXIS = new THREE.Vector3(0, 1, 0);
+  const r3 = v => +v.toFixed(3);
+
+  function refBox() {
+    const g = geometryBox();
+    if (g) return g;
+    const d = domain();
+    if (d.min.every(isFinite) && d.max.every(isFinite)) {
+      return new THREE.Box3(new THREE.Vector3(...d.min), new THREE.Vector3(...d.max));
+    }
+    return new THREE.Box3(new THREE.Vector3(-1, -1, 0), new THREE.Vector3(1, 1, 2));
+  }
+
+  function addSO(type) {
+    setGeoTab('so');
+    const b = refBox();
+    const c = b.getCenter(new THREE.Vector3());
+    const s = b.getSize(new THREE.Vector3());
+    const m = Math.max(s.x, s.y, s.z) || 1;
+    const pad = m * 0.2;
+    const so = {
+      id: ++soSeq, type, name: type + (++soCount[type]), role: 'region',
+      mode: 'inside', level: 2, dist: r3(m * 0.1), lmin: 2, lmax: 2, patch: 'none',
+      obj: null, valid: false, warnEl: null
+    };
+    if (type === 'box') {
+      so.min = [b.min.x - pad, b.min.y - pad, b.min.z - pad].map(r3);
+      so.max = [b.max.x + pad, b.max.y + pad, b.max.z + pad].map(r3);
+    } else if (type === 'sphere') {
+      so.centre = [c.x, c.y, c.z].map(r3);
+      so.radius = r3(m * 0.4);
+    } else {
+      so.point1 = [c.x, c.y, b.min.z - pad].map(r3);
+      so.point2 = [c.x, c.y, b.max.z + pad].map(r3);
+      so.radius = r3(m * 0.3);
+    }
+    sos.push(so);
+    renderSO();
+    buildSO(so);
+    updateSnippet();
+    const list = $('soList');
+    if (list.lastElementChild) list.lastElementChild.scrollIntoView({ block: 'nearest' });
+  }
+
+  function buildSO(so) {
+    if (so.obj) {
+      soGroup.remove(so.obj);
+      so.obj.traverse(o => o.geometry && o.geometry.dispose());
+      so.obj = null;
+    }
+    let geo = null;
+    const pos = new THREE.Vector3(), scl = new THREE.Vector3(1, 1, 1), quat = new THREE.Quaternion();
+    if (so.type === 'box') {
+      const mn = new THREE.Vector3(...so.min), mx = new THREE.Vector3(...so.max);
+      if (mx.x > mn.x && mx.y > mn.y && mx.z > mn.z) {
+        geo = new THREE.BoxGeometry(1, 1, 1);
+        pos.addVectors(mn, mx).multiplyScalar(0.5);
+        scl.subVectors(mx, mn);
+      }
+    } else if (so.type === 'sphere') {
+      if (so.radius > 0 && so.centre.every(isFinite)) {
+        geo = new THREE.SphereGeometry(1, 24, 16);
+        pos.set(...so.centre);
+        scl.setScalar(so.radius);
+      }
+    } else {
+      const p1 = new THREE.Vector3(...so.point1), p2 = new THREE.Vector3(...so.point2);
+      const len = p1.distanceTo(p2);
+      if (len > 0 && so.radius > 0) {
+        geo = new THREE.CylinderGeometry(1, 1, 1, 28, 1);
+        pos.addVectors(p1, p2).multiplyScalar(0.5);
+        quat.setFromUnitVectors(Y_AXIS, p2.clone().sub(p1).normalize());
+        scl.set(so.radius, len, so.radius);
+      }
+    }
+    so.valid = !!geo;
+    if (so.warnEl) so.warnEl.hidden = so.valid;
+    if (!geo) return;
+    const col = SO_COLOR[so.role];
+    const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({
+      color: col, transparent: true, opacity: 0.14, depthWrite: false, side: THREE.DoubleSide
+    }));
+    mesh.add(new THREE.LineSegments(
+      new THREE.EdgesGeometry(geo, so.type === 'sphere' ? 1 : 20),
+      new THREE.LineBasicMaterial({ color: col })
+    ));
+    mesh.position.copy(pos); mesh.quaternion.copy(quat); mesh.scale.copy(scl);
+    soGroup.add(mesh);
+    so.obj = mesh;
+  }
+
+  function refreshSO(so) { buildSO(so); updateSnippet(); }
+
+  // small DOM helpers
+  function el(tag, props, ...kids) {
+    const e = document.createElement(tag);
+    Object.assign(e, props || {});
+    kids.forEach(k => e.append(k));
+    return e;
+  }
+  function numField(init, onVal, o = {}) {
+    const i = el('input', { type: 'number', value: init, step: o.step || 'any' });
+    if (o.min !== undefined) i.min = o.min;
+    i.oninput = () => { const v = parseFloat(i.value); if (!isNaN(v)) onVal(v); };
+    return i;
+  }
+  function selectEl(opts, cur, onVal) {
+    const s = el('select');
+    opts.forEach(([v, t]) => s.append(el('option', { value: v, textContent: t })));
+    s.value = cur;
+    s.onchange = () => onVal(s.value);
+    return s;
+  }
+  function vecRow(so, label, key) {
+    const r = el('div', { className: 'so-row' }, el('span', { className: 'h', textContent: label }));
+    [0, 1, 2].forEach(k => r.append(numField(so[key][k], v => { so[key][k] = v; refreshSO(so); })));
+    return r;
+  }
+  function scalarRow(label, init, onVal, o) {
+    return el('div', { className: 'so-row' }, el('span', { className: 'h', textContent: label }), numField(init, onVal, o));
+  }
+  function selectRow(label, opts, cur, onVal) {
+    return el('div', { className: 'so-row' }, el('span', { className: 'h', textContent: label }), selectEl(opts, cur, onVal));
+  }
+
+  function soCard(so) {
+    const card = el('div', { className: 'so' });
+
+    const sw = el('span', { className: 'sw' });
+    sw.style.background = '#' + SO_COLOR[so.role].toString(16).padStart(6, '0');
+    const name = el('input', { type: 'text', value: so.name, className: 'so-name', spellcheck: false, title: 'Name used in snappyHexMeshDict' });
+    name.setAttribute('aria-label', SO_LABEL[so.type] + ' name');
+    name.oninput = () => { so.name = name.value.replace(/[^A-Za-z0-9_]/g, '_'); updateSnippet(); };
+    name.onchange = () => {
+      let n = name.value.replace(/[^A-Za-z0-9_]/g, '_') || (so.type + so.id);
+      if (sos.some(o => o !== so && o.name === n)) n += '_' + so.id;
+      so.name = n; name.value = n; updateSnippet();
+    };
+    const rm = el('button', { textContent: '×', title: 'Remove ' + so.name });
+    rm.onclick = () => {
+      if (so.obj) { soGroup.remove(so.obj); so.obj.traverse(o => o.geometry && o.geometry.dispose()); }
+      sos.splice(sos.indexOf(so), 1);
+      renderSO(); updateSnippet();
+    };
+    card.append(el('div', { className: 'so-head' }, sw, el('span', { className: 'kind', textContent: SO_LABEL[so.type] }), name, rm));
+
+    // shape parameters
+    if (so.type === 'box') { card.append(vecRow(so, 'min', 'min'), vecRow(so, 'max', 'max')); }
+    else if (so.type === 'sphere') {
+      card.append(vecRow(so, 'centre', 'centre'),
+        scalarRow('radius', so.radius, v => { so.radius = v; refreshSO(so); }, { min: 0 }));
+    } else {
+      card.append(vecRow(so, 'point1', 'point1'), vecRow(so, 'point2', 'point2'),
+        scalarRow('radius', so.radius, v => { so.radius = v; refreshSO(so); }, { min: 0 }));
+    }
+
+    // role
+    card.append(selectRow('use as', [['region', 'Refinement region'], ['surface', 'Refinement surface']], so.role, v => {
+      so.role = v; renderSO(); refreshSO(so);
+    }));
+    if (so.role === 'region') {
+      card.append(
+        selectRow('mode', [['inside', 'inside'], ['outside', 'outside'], ['distance', 'distance']], so.mode, v => { so.mode = v; renderSO(); updateSnippet(); }),
+        scalarRow('level', so.level, v => { so.level = Math.max(0, Math.round(v)); updateSnippet(); }, { step: 1, min: 0 })
+      );
+      if (so.mode === 'distance') card.append(scalarRow('dist (m)', so.dist, v => { so.dist = v; updateSnippet(); }, { min: 0 }));
+    } else {
+      const lv = el('div', { className: 'so-row' }, el('span', { className: 'h', textContent: 'level' }),
+        numField(so.lmin, v => { so.lmin = Math.max(0, Math.round(v)); updateSnippet(); }, { step: 1, min: 0 }),
+        numField(so.lmax, v => { so.lmax = Math.max(0, Math.round(v)); updateSnippet(); }, { step: 1, min: 0 }));
+      lv.title = 'min and max refinement level';
+      card.append(lv,
+        selectRow('patch', [['none', 'no patchInfo'], ['wall', 'wall'], ['patch', 'patch']], so.patch, v => { so.patch = v; updateSnippet(); }));
+    }
+
+    so.warnEl = el('div', { className: 'so-warn', textContent: 'Invalid size: check that max > min and radius > 0.', hidden: true });
+    card.append(so.warnEl);
+    return card;
+  }
+
+  function renderSO() {
+    const list = $('soList');
+    list.innerHTML = '';
+    $('soHead').hidden = !sos.length;
+    sos.forEach(so => list.appendChild(soCard(so)));
+    sos.forEach(so => { if (so.warnEl) so.warnEl.hidden = so.valid; });
+  }
+
+
+  $('addSoBtn').addEventListener('click', () => {
+    const m = $('soMenu');
+    m.hidden = !m.hidden;
+    $('addSoBtn').setAttribute('aria-expanded', String(!m.hidden));
+  });
+  $('soMenu').addEventListener('click', e => {
+    const t = e.target.dataset && e.target.dataset.t;
+    if (!t) return;
+    addSO(t);
+    $('soMenu').hidden = true;
+    $('addSoBtn').setAttribute('aria-expanded', 'false');
+  });
+  $('dlSnappyBtn').addEventListener('click', () => {
+    const blob = new Blob([$('snappy').value], { type: 'text/plain' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'snappyHexMeshDict';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+  $('copySnappyBtn').addEventListener('click', async () => {
+    const b = $('copySnappyBtn');
+    try { await navigator.clipboard.writeText($('snappy').value); }
+    catch (e) { $('snappy').select(); document.execCommand('copy'); }
+    b.textContent = 'Copied';
+    setTimeout(() => b.textContent = 'Copy', 1200);
+  });
+  renderSO();
+
+  // ---------- STL list with colour + refinement controls ----------
+  const STL_COLORS = ['#e63946', '#1d6fe0', '#2a9d4a', '#f08a00', '#8e44ad', '#00a3a3'];
+  const stlFile = it => it.name.replace(/\.(stl|obj|stp|step)$/i, '').replace(/[^A-Za-z0-9_]/g, '_');   // file name on disk
+  const stlName = it => it.meshName || stlFile(it);                                      // name in mesh (patch / geometry name)
+  let selSTL = 0;
+
+  function renderFileList() {
+    const ul = $('files');
+    ul.innerHTML = '';
+    items.forEach((it, i) => {
+      const color = el('input', { type: 'color', value: it.color, title: 'Display colour' });
+      color.oninput = () => { it.color = color.value; it.mesh.material.color.set(it.color); };
+      const rm = el('button', { textContent: '×', title: 'Remove ' + it.name });
+      rm.onclick = () => { geomGroup.remove(it.mesh); it.mesh.geometry.dispose(); items.splice(i, 1); renderFileList(); updateBBox(); };
+      const top = el('div', { style: 'display:flex;justify-content:space-between;gap:8px' },
+        el('div', {}, el('div', { textContent: it.name + (stlName(it) !== stlFile(it) ? '  \u2192  ' + stlName(it) : '') }), el('span', { className: 'n', textContent: it.tris.toLocaleString() + ' triangles' })), rm);
+      const lv = (k) => numField(it[k], v => { it[k] = Math.max(0, Math.round(v)); updateSnippet(); }, { step: 1, min: 0 });
+      const ctl = el('div', { className: 'stl-ctl', title: 'refinementSurfaces: min level, max level, patch type' },
+        color, lv('lmin'), lv('lmax'),
+        selectEl([['wall', 'wall'], ['patch', 'patch'], ['none', 'no patchInfo']], it.patch, v => { it.patch = v; updateSnippet(); }));
+      const li = el('li', { style: 'display:block', className: i === selSTL ? 'sel' : '' }, top, ctl);
+      li.onclick = e => { if (e.target.closest('button,input,select')) return; selSTL = i; renderFileList(); };
+      ul.appendChild(li);
+    });
+    $('emptyMsg').style.display = items.length ? 'none' : '';
+    $('fitBtn').disabled = !items.length;
+    renderStlProps();
+    updateSnippet();
+  }
+
+  // ---------- Geometry properties (editable name in mesh) + tabs ----------
+  function renderStlProps() {
+    const f = $('stlProps'); f.innerHTML = '';
+    if (selSTL >= items.length) selSTL = 0;
+    const it = items[selSTL];
+    if (!it) return;
+    f.append(el('div', { textContent: 'Geometry Properties', style: 'font-weight:600;margin-top:12px' }));
+    const mk = (label, ctrl) => el('div', { className: 'so-row', style: 'grid-template-columns:100px 1fr' }, el('span', { className: 'h', textContent: label }), ctrl);
+    const nameIn = el('input', { type: 'text', value: stlName(it), spellcheck: false });
+    const msg = el('div', { className: 'info' });
+    const save = el('button', { textContent: 'Save Properties', className: 'primary' });
+    save.onclick = () => {
+      const n = nameIn.value.trim().replace(/[^A-Za-z0-9_]/g, '_');
+      if (!n) { msg.textContent = 'Name in mesh cannot be empty.'; return; }
+      if (items.some(o => o !== it && stlName(o) === n) || sos.some(o => o.name === n)) { msg.textContent = '"' + n + '" is already used by another geometry.'; return; }
+      const old = stlName(it);
+      if (old !== n && BCK[old]) { BCK[n] = BCK[old]; delete BCK[old]; }
+      it.meshName = n;
+      renderFileList();
+      const m = $('stlProps').querySelector('.info'); if (m) m.textContent = 'Saved. Patch name: ' + n;
+    };
+    const fl = el('label', { className: 'chk' }), fc = el('input', { type: 'checkbox', checked: it.feat });
+    fc.onchange = () => { it.feat = fc.checked; updateSnippet(); };
+    fl.append(fc, 'Extract feature edges (surfaceFeatures)');
+    const featBox = el('div', {}, el('div', { textContent: 'Feature edges', style: 'font-weight:600;margin-top:12px' }), fl,
+      wide(scalarRow('Included angle (\u00b0)', it.fAngle, v => { it.fAngle = v; }, { min: 0 })),
+      wide(scalarRow('Feature level', it.fLevel, v => { it.fLevel = Math.max(0, Math.round(v)); updateSnippet(); }, { step: 1, min: 0 })));
+    f.append(mk('Surface Type', el('span', { textContent: 'stl' })),
+      mk('File name', el('input', { type: 'text', value: stlFile(it), readOnly: true })),
+      mk('Name in mesh', nameIn), el('div', { className: 'row' }, save), msg, featBox);
+  }
+  // system/surfaceFeaturesDict (OpenFOAM 13 Foundation): "surfaces" list + global settings, run with `surfaceFeatures`
+  function surfaceFeatureText() {
+    const fs = items.filter(it => it.feat);
+    if (!fs.length) return '';
+    const ang = fs[0].fAngle, mixed = fs.some(it => it.fAngle !== ang);
+    const o = [HDR('surfaceFeaturesDict'), '',
+      'surfaces', '(', ...fs.map(it => `    \"${stlFile(it)}.stl\"`), ');', ''];
+    if (mixed) o.push('// NOTE: OpenFOAM 13 uses one includedAngle for all surfaces; the value of the first surface is used.');
+    o.push('// Mark edges whose adjacent face normals are at an angle less than includedAngle',
+      '// (0 selects no edges, 180 selects all edges)',
+      `includedAngle   ${ang};`, '',
+      'subsetFeatures', '{', '    nonManifoldEdges    no;', '    openEdges           yes;', '}', '',
+      'writeObj    yes;', '');
+    return o.join('\n');
+  }
+  function setGeoTab(t) {
+    const tri = t === 'tri';
+    $('triWrap').hidden = !tri; $('soWrap').hidden = tri;
+    $('tabTri').classList.toggle('on', tri); $('tabSo').classList.toggle('on', !tri);
+  }
+  $('tabTri').onclick = () => setGeoTab('tri');
+  $('tabSo').onclick = () => setGeoTab('so');
+
+  // ---------- SnappyHexMesh settings ----------
+  const S = { freeStanding: true, castellated: true, snap: true, addLayers: false, loc: [0, 0, 0], locAuto: true, g: {}, locIn: [] };
+  const locDot = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14),
+    new THREE.MeshBasicMaterial({ color: 0xf2c200, depthTest: false }));
+  locDot.renderOrder = 10;
+  overlay.add(locDot);
+  const GROUPS = {
+    'Castellated mesh': [['nCellsBetweenLevels', 4], ['resolveFeatureAngle', 30], ['maxLocalCells', 100000], ['maxGlobalCells', 10000000], ['minRefinementCells', 10], ['maxLoadUnbalance', 0.1]],
+    'Snap': [['nSmoothPatch', 3], ['tolerance', 2], ['nSolveIter', 50], ['nRelaxIter', 5], ['nFeatureSnapIter', 10]],
+    'Add layers (applies to STL patches)': [['nSurfaceLayers', 3], ['expansionRatio', 1.2], ['finalLayerThickness', 0.3], ['minThickness', 0.1]],
+    'Mesh quality': [['maxNonOrtho', 65], ['maxBoundarySkewness', 20], ['maxInternalSkewness', 4], ['maxConcave', 80], ['minVol', 1e-13], ['minTetQuality', 1e-15], ['minArea', -1], ['minTwist', 0.02], ['minDeterminant', 0.001], ['minFaceWeight', 0.05], ['minVolRatio', 0.01], ['minTriangleTwist', -1], ['nSmoothScale', 4], ['errorReduction', 0.75]]
+  };
+  function wide(row) { row.classList.add('wide'); return row; }
+  (function buildSnapForm() {
+    const f = $('snapForm');
+    const chk = (k, t) => {
+      const l = el('label', { className: 'chk' }), c = el('input', { type: 'checkbox', checked: S[k] });
+      c.onchange = () => { S[k] = c.checked; updateSnippet(); };
+      l.append(c, t); return l;
+    };
+    f.append(chk('castellated', 'castellatedMesh'), chk('snap', 'snap'), chk('addLayers', 'addLayers'));
+    const r = el('div', { className: 'so-row', style: 'grid-template-columns:110px 1fr 1fr 1fr', title: 'locationInMesh: a point in the fluid, outside all geometry (shown as the yellow dot)' }, el('span', { className: 'h', textContent: 'Location in mesh' }));
+    S.locIn = [0, 1, 2].map(k => { const i = numField(0, v => { S.loc[k] = v; S.locAuto = false; updateSnippet(); }); r.append(i); return i; });
+    f.append(r);
+    Object.entries(GROUPS).forEach(([t, rows]) => {
+      const d = el('details', { open: t === 'Castellated mesh' }, el('summary', { textContent: t }));
+      rows.forEach(([k, v]) => { S.g[k] = v; d.append(wide(scalarRow(k.charAt(0).toUpperCase() + k.slice(1).replace(/([A-Z])/g, ' $1'), v, x => { S.g[k] = x; updateSnippet(); }))); });
+      if (t === 'Castellated mesh') d.append(chk('freeStanding', 'Allow free standing zone faces'));
+      f.append(d);
+    });
+  })();
+
+  function updateSnippet() {
+    const ta = $('snappy');
+    const d = domain(), g = S.g;
+    if (S.locAuto && d.min.every(isFinite) && d.max.every(isFinite)) {
+      S.loc = d.min.map((m, i) => r3(m + 0.02 * (d.max[i] - m)));
+      S.locIn.forEach((inp, i) => inp.value = S.loc[i]);
+    }
+    const Ld = Math.max(...d.max.map((m, i) => m - d.min[i]));
+    locDot.position.set(...S.loc);
+    locDot.scale.setScalar(isFinite(Ld) && Ld > 0 ? Ld * 0.015 : 0.02);   // visible dot, scales with the domain
+    const v3 = a => '(' + a.map(fmt).join(' ') + ')';
+    const geo = [], surf = [], reg = [], lay = [], feats = [];
+    items.forEach(it => {
+      const n = stlName(it);
+      geo.push(`    ${n}`, '    {', '        type triSurfaceMesh;', `        file "${stlFile(it)}.stl";`, '    }');
+      surf.push(`        ${n}`, '        {', `            level (${it.lmin} ${it.lmax});`);
+      if (it.patch !== 'none') surf.push('            patchInfo', '            {', `                type ${it.patch};`, '            }');
+      surf.push('        }');
+      lay.push(`        "${n}.*"`, '        {', `            nSurfaceLayers ${g.nSurfaceLayers};`, '        }');
+      if (it.feat) feats.push('        {', `            file "${stlFile(it)}.eMesh";`, `            level ${it.fLevel};`, '        }');
+    });
+    sos.filter(s => s.valid).forEach(s => {
+      const n = s.name || (s.type + s.id);
+      geo.push(`    ${n}`, '    {', `        type ${SO_TYPE[s.type]};`);
+      if (s.type === 'box') geo.push(`        min ${v3(s.min)};`, `        max ${v3(s.max)};`);
+      else if (s.type === 'sphere') geo.push(`        centre ${v3(s.centre)};`, `        radius ${fmt(s.radius)};`);
+      else geo.push(`        point1 ${v3(s.point1)};`, `        point2 ${v3(s.point2)};`, `        radius ${fmt(s.radius)};`);
+      geo.push('    }');
+      if (s.role === 'surface') {
+        surf.push(`        ${n}`, '        {', `            level (${s.lmin} ${s.lmax});`);
+        if (s.patch !== 'none') surf.push('            patchInfo', '            {', `                type ${s.patch};`, '            }');
+        surf.push('        }');
+      } else {
+        reg.push(`        ${n}`, '        {', `            mode ${s.mode};`, `            levels ((${s.mode === 'distance' ? fmt(s.dist) : '1E15'} ${s.level}));`, '        }');
+      }
+    });
+    const q = ['maxNonOrtho', 'maxBoundarySkewness', 'maxInternalSkewness', 'maxConcave', 'minVol', 'minTetQuality', 'minArea', 'minTwist', 'minDeterminant', 'minFaceWeight', 'minVolRatio', 'minTriangleTwist', 'nSmoothScale', 'errorReduction']
+      .map(k => `    ${k} ${g[k]};`);
+    ta.value = [
+      HDR('snappyHexMeshDict'), '',
+      `castellatedMesh ${S.castellated};`, `snap ${S.snap};`, `addLayers ${S.addLayers};`, '',
+      'geometry', '{', ...geo, '}', '',
+      'castellatedMeshControls', '{',
+      `    maxLocalCells ${g.maxLocalCells};`, `    maxGlobalCells ${g.maxGlobalCells};`, `    minRefinementCells ${g.minRefinementCells};`,
+      `    maxLoadUnbalance ${g.maxLoadUnbalance};`, `    nCellsBetweenLevels ${g.nCellsBetweenLevels};`,
+      ...(feats.length ? ['    features', '    (', ...feats, '    );'] : ['    features ();']), `    resolveFeatureAngle ${g.resolveFeatureAngle};`,
+      '    refinementSurfaces', '    {', ...surf, '    }',
+      '    refinementRegions', '    {', ...reg, '    }',
+      `    locationInMesh ${v3(S.loc)};`, `    allowFreeStandingZoneFaces ${S.freeStanding};`, '}', '',
+      'snapControls', '{',
+      `    nSmoothPatch ${g.nSmoothPatch};`, `    tolerance ${g.tolerance};`, `    nSolveIter ${g.nSolveIter};`,
+      `    nRelaxIter ${g.nRelaxIter};`, `    nFeatureSnapIter ${g.nFeatureSnapIter};`, '}', '',
+      'addLayersControls', '{',
+      '    relativeSizes true;', '    layers', '    {', ...lay, '    }',
+      `    expansionRatio ${g.expansionRatio};`, `    finalLayerThickness ${g.finalLayerThickness};`, `    minThickness ${g.minThickness};`,
+      '    nGrow 0;', '    featureAngle 130;', '    nRelaxIter 5;', '    nSmoothSurfaceNormals 1;', '    nSmoothNormals 3;',
+      '    nSmoothThickness 10;', '    maxFaceThicknessRatio 0.5;', '    maxThicknessToMedialRatio 0.3;',
+      '    minMedialAxisAngle 90;', '    nBufferCellsNoExtrude 0;', '    nLayerIter 50;', '}', '',
+      'meshQualityControls', '{', ...q, '}', '',
+      'mergeTolerance 1e-6;', ''
+    ].join('\n');
+  }
+  const HDR = (obj, cls = 'dictionary') => `FoamFile\n{\n    version     2.0;\n    format      ascii;\n    class       ${cls};\n    object      ${obj};\n}\n`;
+
+  // ---------- Case ----------
+  const C = { application: 'simpleFoam', endTime: 1000, deltaT: 1, writeInterval: 100 };
+  (function buildCaseForm() {
+    const f = $('caseForm');
+    ['endTime', 'deltaT', 'writeInterval'].forEach(k => f.append(wide(scalarRow(k, C[k], v => { C[k] = v; }))));
+  })();
+
+  // ---------- controlDict function objects ----------
+  const FN = {
+    on: { Q: false, vorticity: false, wallShearStress: false, forces: false, forceCoeffs: false, residuals: false },
+    fieldInt: 100, rateInt: 1, patches: '',
+    rhoInf: 1.225, CofR: [0, 0, 0], liftDir: [0, 0, 1], dragDir: [1, 0, 0], pitchAxis: [0, 1, 0],
+    magUInf: 10, lRef: 1, Aref: 0.785
+  };
+  (function buildFunctionForm() {
+    const f = $('caseForm');
+    const sep = el('div', { textContent: 'controlDict function objects', style: 'font-weight:600;margin-top:14px' });
+    f.append(sep);
+    const vec = (label, key) => {
+      const r = el('div', { className: 'so-row', style: 'grid-template-columns:110px 1fr 1fr 1fr' }, el('span', { className: 'h', textContent: label }));
+      [0, 1, 2].forEach(k => r.append(numField(FN[key][k], v => { FN[key][k] = v; })));
+      return r;
+    };
+    const sc = (label, key, o) => { const r = scalarRow(label, FN[key], v => { FN[key] = v; }, o); r.style.gridTemplateColumns = '110px 1fr'; return r; };
+    const patchRow = () => {
+      const i = el('input', { type: 'text', value: FN.patches, placeholder: 'blank = all STL patches (e.g. bola)', spellcheck: false });
+      i.oninput = () => { FN.patches = i.value; };
+      return el('div', { className: 'so-row', style: 'grid-template-columns:110px 1fr', title: 'Patch names, separated by spaces' }, el('span', { className: 'h', textContent: 'patches' }), i);
+    };
+    const group = (key, title, rows) => {
+      const box = el('div', { style: 'margin-top:6px' });
+      const l = el('label', { className: 'chk' }), c = el('input', { type: 'checkbox', checked: FN.on[key] });
+      l.append(c, title);
+      const body = el('div', { hidden: !FN.on[key], style: 'margin-left:22px' }, ...rows);
+      c.onchange = () => { FN.on[key] = c.checked; body.hidden = !c.checked || !rows.length; };
+      body.hidden = !FN.on[key] || !rows.length;
+      box.append(l, body);
+      f.append(box);
+    };
+    group('Q', 'Q (Q-criterion)', []);
+    group('vorticity', 'vorticity', []);
+    group('wallShearStress', 'wallShearStress', []);
+    group('forces', 'forces', [patchRow(), sc('rhoInf', 'rhoInf', { min: 0 }), vec('CofR', 'CofR')]);
+    group('forceCoeffs', 'forceCoeffs', [patchRow(), sc('rhoInf', 'rhoInf', { min: 0 }), vec('liftDir', 'liftDir'), vec('dragDir', 'dragDir'),
+      vec('CofR', 'CofR'), vec('pitchAxis', 'pitchAxis'), sc('magUInf', 'magUInf', { min: 0 }), sc('lRef', 'lRef', { min: 0 }), sc('Aref', 'Aref', { min: 0 })]);
+    group('residuals', 'residuals (p, U and turbulence fields)', []);
+    f.append(el('div', { className: 'info', textContent: 'rhoInf, CofR and the patch list are shared between forces and forceCoeffs. Fields to write: Q, vorticity and wallShearStress write every field interval; forces, forceCoeffs and residuals every rate interval.' }));
+    const intr = (label, key) => { const r = scalarRow(label, FN[key], v => { FN[key] = Math.max(1, Math.round(v)); }, { step: 1, min: 1 }); r.style.gridTemplateColumns = '170px 1fr'; return r; };
+    f.append(intr('Field functions writeInterval', 'fieldInt'), intr('Force/residual writeInterval', 'rateInt'));
+  })();
+
+  function functionsText() {
+    const on = FN.on;
+    if (!Object.values(on).some(Boolean)) return '';
+    const v3 = a => `(${a.map(fmt).join(' ')})`;
+    const L = (k, v) => `        ${k.padEnd(16)}${v};`;
+    const pat = (FN.patches.trim() ? FN.patches.trim().split(/[\s,]+/) : items.map(stlName)).join(' ');
+    const rho = [L('rho', 'rhoInf'), L('rhoInf', fmt(FN.rhoInf))];
+    const blocks = [];
+    const add = (name, lines) => blocks.push(`    ${name}\n    {\n${lines.join('\n')}\n    }`);
+    const wc = n => [L('writeControl', 'timeStep'), L('writeInterval', n)];
+    if (on.Q) add('Q', [L('type', 'Q'), L('libs', '("libfieldFunctionObjects.so")'), '', ...wc(FN.fieldInt), '',
+      L('executeControl', 'timeStep'), L('executeInterval', 1), L('writeFields', 'true'), L('log', 'yes')]);
+    if (on.vorticity) add('vorticity', [L('type', 'vorticity'), L('libs', '("libfieldFunctionObjects.so")'), ...wc(FN.fieldInt), L('writeFields', 'true')]);
+    if (on.wallShearStress) add('wallShearStress', [L('type', 'wallShearStress'), L('libs', '("libfieldFunctionObjects.so")'), ...wc(FN.fieldInt)]);
+    if (on.forces) add('forces', [L('type', 'forces'), L('libs', '("libforces.so")'), ...wc(FN.rateInt),
+      L('patches', `(${pat})`), ...rho, L('CofR', v3(FN.CofR)), L('log', 'true')]);
+    if (on.forceCoeffs) add('forceCoeffs', [L('type', 'forceCoeffs'), L('libs', '("libforces.so")'), ...wc(FN.rateInt),
+      L('patches', `(${pat})`), ...rho, L('log', 'true'), L('liftDir', v3(FN.liftDir)), L('dragDir', v3(FN.dragDir)),
+      L('CofR', v3(FN.CofR)), L('pitchAxis', v3(FN.pitchAxis)), L('magUInf', fmt(FN.magUInf)), '', L('lRef', fmt(FN.lRef)), '', L('Aref', fmt(FN.Aref))]);
+    if (on.residuals) {
+      const fl = ['p', 'U', ...(P.comp === 'compressible' ? ['h'] : []), ...turbFields()];
+      add('residuals', [L('type', 'residuals'), L('libs', '("libutilityFunctionObjects.so")'), '        fields', '        (',
+        ...fl.map(x => '            ' + x), '        );', '', ...wc(FN.rateInt)]);
+    }
+    return '\nfunctions\n{\n' + blocks.join('\n\n') + '\n}\n';
+  }
+
+  function stlBinary(it) {
+    const p = it.positions, n = p.length / 9, sc = it.mesh.scale.x;
+    const buf = new ArrayBuffer(84 + 50 * n), dv = new DataView(buf);
+    dv.setUint32(80, n, true);
+    for (let t = 0, o = 84; t < n; t++, o += 50) {
+      const v = k => [p[t * 9 + k] * sc, p[t * 9 + k + 1] * sc, p[t * 9 + k + 2] * sc];
+      const a = v(0), b = v(3), c = v(6);
+      const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], w = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+      let nx = u[1] * w[2] - u[2] * w[1], ny = u[2] * w[0] - u[0] * w[2], nz = u[0] * w[1] - u[1] * w[0];
+      const l = Math.hypot(nx, ny, nz) || 1;
+      [nx / l, ny / l, nz / l, ...a, ...b, ...c].forEach((x, i) => dv.setFloat32(o + 4 * i, x, true));
+    }
+    return new Uint8Array(buf);
+  }
+
+  function makeZip(files) {
+    const enc = new TextEncoder(), T = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; T[n] = c >>> 0; }
+    const crc = d => { let c = -1; for (let i = 0; i < d.length; i++) c = T[(c ^ d[i]) & 255] ^ (c >>> 8); return (~c) >>> 0; };
+    const parts = [], cd = []; let off = 0;
+    files.forEach(f => {
+      const nm = enc.encode(f.name), c = crc(f.data), L = f.data.length;
+      const h = new DataView(new ArrayBuffer(30));
+      h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true);
+      h.setUint32(14, c, true); h.setUint32(18, L, true); h.setUint32(22, L, true); h.setUint16(26, nm.length, true);
+      parts.push(h.buffer, nm, f.data);
+      const e = new DataView(new ArrayBuffer(46));
+      e.setUint32(0, 0x02014b50, true); e.setUint16(4, 20, true); e.setUint16(6, 20, true); e.setUint16(8, 0x0800, true);
+      e.setUint32(16, c, true); e.setUint32(20, L, true); e.setUint32(24, L, true); e.setUint16(28, nm.length, true); e.setUint32(42, off, true);
+      cd.push(e.buffer, nm);
+      off += 30 + nm.length + L;
+    });
+    const cdLen = cd.reduce((a, b) => a + b.byteLength, 0), end = new DataView(new ArrayBuffer(22));
+    end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true);
+    end.setUint32(12, cdLen, true); end.setUint32(16, off, true);
+    return new Blob([...parts, ...cd, end.buffer], { type: 'application/zip' });
+  }
+
+  $('zipBtn').addEventListener('click', () => {
+    const enc = new TextEncoder();
+    const ctrl = [HDR('controlDict'), `application ${C.application};`, 'startFrom startTime;', 'startTime 0;', 'stopAt endTime;',
+      `endTime ${C.endTime};`, `deltaT ${C.deltaT};`, 'writeControl timeStep;', `writeInterval ${C.writeInterval};`,
+      'purgeWrite 0;', 'writeFormat ascii;', 'writePrecision 8;', 'timeFormat general;', 'timePrecision 6;', 'runTimeModifiable true;', ''].join('\n') + functionsText();
+    const files = [
+      { name: 'case/system/blockMeshDict', data: enc.encode($('dict').value) },
+      { name: 'case/system/snappyHexMeshDict', data: enc.encode($('snappy').value) },
+      { name: 'case/system/controlDict', data: enc.encode(ctrl) },
+      ...extraFiles(enc),
+      ...items.map(it => ({ name: `case/constant/triSurface/${stlFile(it)}.stl`, data: stlBinary(it) }))
+    ];
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(makeZip(files)); a.download = 'case.zip';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+
+  // ---------- Physics: Solver ----------
+  const P = { time: 'steady', comp: 'incompressible', turb: true, model: 'kEpsilon', nu: 1.5e-5 };
+  const SOLVERS = {
+    'steady|incompressible': ['simpleFoam'], 'transient|incompressible': ['pimpleFoam', 'pisoFoam'],
+    'steady|compressible': ['buoyantSimpleFoam', 'rhoSimpleFoam'], 'transient|compressible': ['buoyantPimpleFoam', 'rhoPimpleFoam']
+  };
+  (function buildSolver() {
+    const f = $('solverForm');
+    f.append(el('div', { textContent: 'Physical models', style: 'font-weight:600' }));
+    const radio = (label, key, opts) => {
+      const row = el('div', { className: 'so-row wide' }, el('span', { className: 'h', textContent: label }));
+      const box = el('div', { style: 'display:flex;gap:14px;flex-wrap:wrap' });
+      opts.forEach(([v, t]) => {
+        const l = el('label', { className: 'chk', style: 'margin:0' });
+        const r = el('input', { type: 'radio', name: 'p_' + key, value: v, checked: P[key] === v });
+        r.onchange = () => { P[key] = v; refresh(); };
+        l.append(r, t); box.append(l);
+      });
+      row.append(box); return row;
+    };
+    f.append(radio('Time dependent', 'time', [['steady', 'Steady'], ['transient', 'Transient']]),
+             radio('Compressibility', 'comp', [['incompressible', 'Incompressible'], ['compressible', 'Compressible']]));
+    const tl = el('label', { className: 'chk' }), tc = el('input', { type: 'checkbox', checked: P.turb });
+    tc.onchange = () => { P.turb = tc.checked; refresh(); };
+    tl.append(tc, 'Turbulence'); f.append(tl);
+    const modelRow = selectRow('model', ['kEpsilon', 'realizableKE', 'RNGkEpsilon', 'kOmegaSST'].map(m => [m, m]), P.model, v => { P.model = v; renderNumerics(); });
+    const nuRow = scalarRow('nu (m\u00b2/s)', P.nu, v => { P.nu = v; }, { min: 0 });
+    
+    f.append(el('div', { textContent: 'Solver selection', style: 'font-weight:600;margin-top:12px' }));
+    const sel = selectEl([['simpleFoam', 'simpleFoam']], 'simpleFoam', v => { C.application = v; status.textContent = ''; });
+    f.append(wide(el('div', { className: 'so-row' }, el('span', { className: 'h', textContent: 'Solver' }), sel)));
+    const status = el('div', { className: 'info' });
+    const btn = el('button', { className: 'primary', textContent: 'Select Solver' });
+    btn.onclick = () => { C.application = sel.value; status.textContent = 'Selected: ' + sel.value + '. Numerics pages follow this selection.'; NUM.visible = true; if (NUM.onChange) NUM.onChange(); };
+    f.append(el('div', { className: 'row' }, btn), status);
+    function refresh() {
+      const list = SOLVERS[P.time + '|' + P.comp];
+      sel.innerHTML = '';
+      list.forEach(n => sel.append(el('option', { value: n, textContent: n })));
+      sel.value = list.includes(C.application) ? C.application : list[0];
+      C.application = sel.value;
+      status.textContent = '';
+      modelRow.hidden = !P.turb;
+      nuRow.hidden = P.comp === 'compressible';
+      renderNumerics();
+    }
+    refresh();
+  })();
+
+  // ---------- Case: Parallel ----------
+  const PAR = { on: false, n: 4, method: 'scotch', nx: 2, ny: 2, nz: 1 };
+  (function buildParallel() {
+    const f = $('parForm');
+    const l = el('label', { className: 'chk' }), c = el('input', { type: 'checkbox', checked: PAR.on });
+    c.onchange = () => { PAR.on = c.checked; };
+    l.append(c, 'Run in parallel (writes system/decomposeParDict)'); f.append(l);
+    const nRow = wide(scalarRow('numberOfSubdomains', PAR.n, v => { PAR.n = Math.max(1, Math.round(v)); }, { step: 1, min: 1 }));
+    const nInput = nRow.querySelector('input');
+    const nVec = el('div', { className: 'so-row', style: 'grid-template-columns:54px 1fr 1fr 1fr' }, el('span', { className: 'h', textContent: 'n (x y z)' }));
+    ['nx', 'ny', 'nz'].forEach(k => nVec.append(numField(PAR[k], v => { PAR[k] = Math.max(1, Math.round(v)); sync(); }, { step: 1, min: 1 })));
+    const m = selectEl([['scotch', 'scotch'], ['simple', 'simple'], ['hierarchical', 'hierarchical']], PAR.method, v => { PAR.method = v; sync(); });
+    f.append(nRow, wide(el('div', { className: 'so-row' }, el('span', { className: 'h', textContent: 'method' }), m)), nVec);
+    function sync() {
+      const geo = PAR.method !== 'scotch';
+      nVec.hidden = !geo; nInput.disabled = geo;
+      if (geo) { PAR.n = PAR.nx * PAR.ny * PAR.nz; nInput.value = PAR.n; }
+    }
+    sync();
+  })();
+
+  function extraFiles(enc) {
+    const out = [], add = (name, txt) => out.push({ name: 'case/' + name, data: enc.encode(txt) });
+    add('constant/momentumTransport', HDR('momentumTransport') + '\n' + (P.turb
+      ? `simulationType RAS;\n\nRAS\n{\n    model ${P.model};\n    turbulence on;\n    printCoeffs on;\n}\n`
+      : 'simulationType laminar;\n'));
+    if (P.comp === 'incompressible') add('constant/physicalProperties', HDR('physicalProperties') + `\ntransportModel Newtonian;\n\nnu [0 2 -1 0 0 0 0] ${P.nu};\n`);
+    if (PAR.on) {
+      const coeffs = PAR.method === 'scotch' ? '' : `\n${PAR.method}Coeffs\n{\n    n (${PAR.nx} ${PAR.ny} ${PAR.nz});${PAR.method === 'hierarchical' ? '\n    order xyz;' : ''}\n}\n`;
+      add('system/decomposeParDict', HDR('decomposeParDict') + `\nnumberOfSubdomains ${PAR.n};\n\nmethod ${PAR.method};\n${coeffs}`);
+    }
+    const fe = surfaceFeatureText(); if (fe) add('system/surfaceFeaturesDict', fe);
+    add('system/fvSchemes', fvSchemesText());
+    add('system/fvSolution', fvSolutionText());
+    physicsFiles().forEach(([n, t]) => add(n, t));
+    return out;
+  }
+
+  // ---------- Cell size inputs set the cell counts ----------
+  ['dsx', 'dsy', 'dsz'].forEach((id, i) => $(id).addEventListener('input', () => {
+    const v = parseFloat($(id).value), d = domain(), L = d.max[i] - d.min[i];
+    if (!(v > 0) || !(L > 0)) return;
+    $(['nx', 'ny', 'nz'][i]).value = Math.max(1, Math.round(L / v));
+    rebuildDomain();
+  }));
+
+  // ---------- Perspective / parallel (orthographic) projection ----------
+  function setOrthoView(halfH) {
+    const asp = view.clientWidth / Math.max(view.clientHeight, 1);
+    orthoCam.top = halfH; orthoCam.bottom = -halfH;
+    orthoCam.right = halfH * asp; orthoCam.left = -halfH * asp;
+    orthoCam.zoom = 1;
+  }
+  function setProjection(ortho) {
+    if (ortho === camera.isOrthographicCamera) return;
+    const t = controls.target, from = camera, to = ortho ? orthoCam : perspCam;
+    const tanH = Math.tan(THREE.MathUtils.degToRad(perspCam.fov / 2));
+    const dist = from.position.distanceTo(t) || 5;
+    const dir = from.position.clone().sub(t).normalize();
+    let newDist = dist;
+    if (ortho) setOrthoView(dist * tanH);                     // same visible height at the target
+    else newDist = (orthoCam.top / orthoCam.zoom) / tanH;     // keep what the user was looking at
+    to.position.copy(t).addScaledVector(dir, newDist);
+    to.quaternion.copy(from.quaternion);
+    to.up.copy(from.up);
+    to.near = newDist / 1000; to.far = newDist * 100;
+    to.updateProjectionMatrix();
+    camera = to;
+    orbit.object = to; track.object = to;
+    controls.update();
+  }
+
+  // ---------- Numerics: schemes + solution algorithm (unlocked once a solver is selected) ----------
+  var numReady = false;
+  const NUM = { visible: true, onChange: null };
+  const SV = {};                                   // chosen scheme values by id
+  const ALG = { solverP: 'GAMG', tolP: 1e-6, relP: 0.1, solverU: 'smoothSolver', tolU: 1e-6, relU: 0.1,
+    relaxP: 0.3, relaxU: 0.7, resid: 1e-4, nNonOrth: 0, nOuter: 1, nCorr: 2, consistent: true };
+  const DIV = ['bounded Gauss upwind', 'bounded Gauss linearUpwind grad(U)', 'bounded Gauss limitedLinear 1', 'Gauss upwind', 'Gauss linearUpwind grad(U)', 'Gauss limitedLinear 1', 'Gauss linear'];
+  const GRAD = ['Gauss linear', 'cellLimited Gauss linear 1', 'leastSquares'];
+  const LAP = ['Gauss linear corrected', 'Gauss linear limited corrected 0.33', 'Gauss linear uncorrected'];
+  const SNG = ['corrected', 'limited corrected 0.33', 'uncorrected'];
+  let SCH = [];
+
+  const turbFields = () => !P.turb ? [] : (P.model === 'kOmegaSST' ? ['k', 'omega'] : ['k', 'epsilon']);
+
+  function renderNumerics() {
+    if (!numReady) return;
+    const st = P.time === 'steady', comp = P.comp === 'compressible';
+    const conv = st ? 'bounded Gauss upwind' : 'Gauss upwind';
+    const ddt = st ? ['steadyState'] : ['Euler', 'backward', 'CrankNicolson 0.9'];
+    const nu = P.turb ? 'nuEff' : 'nu';
+    const divRows = [['default', 'Gauss upwind'], ['div(phi,U)', conv]];
+    if (comp) divRows.push(['div(phi,h)', conv], ['div(phi,K)', conv]);
+    turbFields().forEach(k => divRows.push([`div(phi,${k})`, conv]));
+    divRows.push([comp ? `div(((rho*${nu})*dev2(T(grad(U)))))` : `div((${nu}*dev2(T(grad(U)))))`, 'Gauss linear']);
+    SCH = [
+      ['Ddt Schemes', 'ddt', [['default', ddt, ddt[0]]]],
+      ['Grad Schemes', 'grad', [['default', GRAD, GRAD[0]]]],
+      ['Div Schemes', 'div', divRows.map(([k, d]) => [k, k.includes('dev2') ? ['Gauss linear'] : DIV, d])],
+      ['Laplacian Schemes', 'laplacian', [['default', LAP, LAP[0]]]],
+      ['Interpolation Schemes', 'interpolation', [['default', ['linear'], 'linear']]],
+      ['snGrad Schemes', 'snGrad', [['default', SNG, SNG[0]]]]
+    ];
+    const f = $('schForm'); f.innerHTML = '';
+    f.append(el('div', { textContent: 'Equations Terms', style: 'font-weight:600' }));
+    SCH.forEach(([title, key, rows]) => {
+      const det = el('details', { open: true }, el('summary', { textContent: title, style: 'color:var(--domain);padding-bottom:3px;border-bottom:1px solid var(--line)' }));
+      f.append(det);
+      rows.forEach(([k, opts, def]) => {
+        const id = key + '|' + k;
+        if (!opts.includes(SV[id])) SV[id] = def;
+        const sel = selectEl(opts.map(o => [o, o]), SV[id], v => { SV[id] = v; });
+        sel.style.gridColumn = 'auto';
+        det.append(el('div', { className: 'so-row', style: 'grid-template-columns:1fr 1fr' },
+          el('span', { className: 'h', textContent: k, style: 'font-family:var(--mono);word-break:break-all' }), sel));
+      });
+    });
+
+    const a = $('algForm'); a.innerHTML = '';
+    const pn = comp ? 'p_rgh' : 'p';
+    const head = t => a.append(el('div', { textContent: t, style: 'color:var(--domain);font-weight:600;margin-top:12px;border-bottom:1px solid var(--line);padding-bottom:3px' }));
+    const num = (label, key, o) => a.append(wide(scalarRow(label, ALG[key], v => { ALG[key] = v; }, o)));
+    const pick = (label, key, opts) => a.append(wide(selectRow(label, opts.map(o => [o, o]), ALG[key], v => { ALG[key] = v; })));
+    head('Linear solver: ' + pn); pick('solver', 'solverP', ['GAMG', 'PCG', 'PBiCGStab']); num('tolerance', 'tolP'); num('relTol', 'relP');
+    head('Linear solver: ' + ['U', ...(comp ? ['h'] : []), ...turbFields()].join(', '));
+    pick('solver', 'solverU', ['smoothSolver', 'PBiCGStab']); num('tolerance', 'tolU'); num('relTol', 'relU');
+    head(st ? 'SIMPLE' : 'PIMPLE');
+    num('nNonOrthogonalCorrectors', 'nNonOrth', { step: 1, min: 0 });
+    if (st) {
+      const l = el('label', { className: 'chk' }), c = el('input', { type: 'checkbox', checked: ALG.consistent });
+      c.onchange = () => { ALG.consistent = c.checked; };
+      l.append(c, 'consistent'); a.append(l);
+      num('residualControl', 'resid');
+      head('Relaxation factors'); num(pn + ' (if not consistent)', 'relaxP'); num('equations', 'relaxU');
+    } else {
+      num('nOuterCorrectors', 'nOuter', { step: 1, min: 1 }); num('nCorrectors', 'nCorr', { step: 1, min: 1 });
+    }
+  }
+
+  function fvSchemesText() {
+    const out = [HDR('fvSchemes'), ''];
+    SCH.forEach(([, key, rows]) => {
+      out.push(key + 'Schemes', '{');
+      rows.forEach(([k, , def]) => {
+        const fld = (k.match(/phi,(\w+)/) || [])[1] || 'U';
+        out.push(`    ${k.padEnd(40)} ${(SV[key + '|' + k] || def).replace('grad(U)', `grad(${fld})`)};`);
+      });
+      out.push('}', '');
+    });
+    if (P.turb) out.push('wallDist', '{', '    method meshWave;', '}', '');
+    return out.join('\n');
+  }
+
+  function fvSolutionText() {
+    const st = P.time === 'steady', comp = P.comp === 'compressible', pn = comp ? 'p_rgh' : 'p', A = ALG;
+    const vars = ['U', ...(comp ? ['h'] : []), ...turbFields()], vr = `"(${vars.join('|')})"`;
+    const sm = { GAMG: '        smoother GaussSeidel;', PCG: '        preconditioner DIC;', PBiCGStab: '        preconditioner DILU;' }[A.solverP];
+    const tm = A.solverU === 'smoothSolver' ? '        smoother symGaussSeidel;' : '        preconditioner DILU;';
+    const o = [HDR('fvSolution'), '', 'solvers', '{',
+      `    ${pn}`, '    {', `        solver ${A.solverP};`, sm, `        tolerance ${A.tolP};`, `        relTol ${A.relP};`, '    }',
+      `    ${vr}`, '    {', `        solver ${A.solverU};`, tm, `        tolerance ${A.tolU};`, `        relTol ${A.relU};`, '    }'];
+    if (!st) o.push(`    ${pn}Final`, '    {', `        $${pn};`, '        relTol 0;', '    }', `    "(${vars.join('|')})Final"`, '    {', '        $U;', '        relTol 0;', '    }');
+    o.push('}', '');
+    if (st) {
+      o.push('SIMPLE', '{', `    nNonOrthogonalCorrectors ${A.nNonOrth};`, `    consistent ${A.consistent ? 'yes' : 'no'};`, '    residualControl', '    {',
+        `        ${pn} ${A.resid};`, `        U ${A.resid};`, ...(vars.length > 1 ? [`        "(${vars.slice(1).join('|')})" ${A.resid};`] : []), '    }', '}', '',
+        'relaxationFactors', '{', '    fields', '    {', ...(A.consistent ? [] : [`        ${pn} ${A.relaxP};`]), '    }',
+        '    equations', '    {', `        ".*" ${A.relaxU};`, '    }', '}');
+    } else {
+      o.push('PIMPLE', '{', '    momentumPredictor yes;', `    nOuterCorrectors ${A.nOuter};`, `    nCorrectors ${A.nCorr};`,
+        `    nNonOrthogonalCorrectors ${A.nNonOrth};`, '}', '', 'relaxationFactors', '{', '    equations', '    {', '        ".*" 1;', '    }', '}');
+    }
+    return o.join('\n') + '\n';
+  }
+  numReady = true;
+  renderNumerics();
+
+  // ---------- Physics: transport, turbulence, initial and boundary conditions ----------
+  const TP = { mu: 1.8e-5, Pr: 0.71, Cp: 1005, W: 28.96, pRef: 1e5, g: [0, 0, -9.81] };
+  const IC = { U: [0, 0, 0], p: 0, T: 293.15, Tu: 5, L: 0.1, kV: null, omV: null, epsV: null, nutV: null };   // *V = user-entered value (null = estimate)
+  const BCK = {};
+  const KINDS = [['inlet', 'Inlet (fixed velocity)'], ['outlet', 'Outlet (fixed pressure)'], ['wall', 'Wall (no-slip)'], ['symmetry', 'Symmetry'], ['empty', 'Empty']];
+  const vec3 = (label, arr, cb) => {
+    const r = el('div', { className: 'so-row' }, el('span', { className: 'h', textContent: label }));
+    [0, 1, 2].forEach(k => r.append(numField(arr[k], v => { arr[k] = v; if (cb) cb(); })));
+    return r;
+  };
+
+  function patchList() {
+    const seen = new Map();
+    BC.forEach(b => { if (!seen.has(b.name)) seen.set(b.name, b.type); });
+    items.forEach(it => seen.set(stlName(it), it.patch === 'none' ? 'wall' : it.patch));
+    return [...seen].map(([name, type]) => ({ name, type }));
+  }
+  function bcOf(pt) {
+    const t = pt.type, forced = t === 'empty' ? 'empty' : (t === 'symmetryPlane' || t === 'symmetry') ? 'symmetry' : null;
+    if (!BCK[pt.name]) BCK[pt.name] = { kind: t === 'wall' ? 'wall' : /inlet/i.test(pt.name) ? 'inlet' : 'outlet', U: [1, 0, 0], T: 293.15, wallT: 'adiabatic', Tw: 300 };
+    const b = BCK[pt.name];
+    b.locked = !!forced;
+    if (forced) b.kind = forced;
+    return b;
+  }
+  function turbInit() {
+    let Um = 0;
+    patchList().forEach(p => { const b = bcOf(p); if (b.kind === 'inlet') Um = Math.max(Um, Math.hypot(...b.U)); });
+    Um = Um || Math.hypot(...IC.U) || 1;
+    const k = 1.5 * Math.pow(IC.Tu / 100 * Um, 2), Cmu = 0.09, L = Math.max(IC.L, 1e-6);
+    return { Um, k, eps: Math.pow(Cmu, 0.75) * Math.pow(k, 1.5) / L, om: Math.sqrt(k) / (Math.pow(Cmu, 0.25) * L) };
+  }
+
+  function renderPhysics() {
+    if (!numReady) return;
+    const comp = P.comp === 'compressible', om = P.model === 'kOmegaSST';
+    const hd = (f, t) => f.append(el('div', { textContent: t, style: 'color:var(--domain);font-weight:600;margin:12px 0 4px;border-bottom:1px solid var(--line);padding-bottom:3px' }));
+    const note = t => el('div', { className: 'info', textContent: t });
+
+    // Transport properties
+    let f = $('trForm'); f.innerHTML = '';
+    if (!comp) {
+      hd(f, 'Incompressible');
+      f.append(wide(selectRow('transportModel', [['Newtonian', 'Newtonian']], 'Newtonian', () => {})), wide(scalarRow('nu (m\u00b2/s)', P.nu, v => { P.nu = v; }, { min: 0 })));
+    } else {
+      hd(f, 'physicalProperties (perfect gas, hConst)');
+      [['mu (Pa\u00b7s)', 'mu'], ['Pr', 'Pr'], ['Cp (J/kg/K)', 'Cp'], ['molWeight (g/mol)', 'W'], ['pRef (Pa)', 'pRef']].forEach(([l, k]) => f.append(wide(scalarRow(l, TP[k], v => { TP[k] = v; }))));
+      hd(f, 'Gravity (m/s\u00b2)'); f.append(vec3('g', TP.g));
+    }
+
+    // Turbulence properties
+    f = $('tuForm'); f.innerHTML = '';
+    hd(f, 'momentumTransport');
+    if (!P.turb) f.append(note('Turbulence is off, so simulationType is laminar. Turn it on in Physics > Solver.'));
+    else {
+      f.append(wide(selectRow('RAS model', ['kEpsilon', 'realizableKE', 'RNGkEpsilon', 'kOmegaSST'].map(m => [m, m]), P.model, v => { P.model = v; renderNumerics(); })));
+      f.append(note('Fields written: k, ' + (om ? 'omega' : 'epsilon') + ', nut' + (comp ? ', alphat' : '') + '. Wall functions are set in Boundary Conditions.'));
+    }
+
+    // Initial conditions
+    f = $('icForm'); f.innerHTML = '';
+    const icNum = (label, val, set, o) => wide(scalarRow(label, val, set, o));
+    const r5 = v => +Number(v).toPrecision(5);
+    hd(f, 'Internal field');
+    f.append(el('div', { className: 'so-row' }, el('span', { className: 'h' }), el('span', { className: 'h', textContent: 'x' }), el('span', { className: 'h', textContent: 'y' }), el('span', { className: 'h', textContent: 'z' })));
+    f.append(vec3('U (m/s)', IC.U));
+    if (!comp) f.append(icNum('p (m\u00b2/s\u00b2)', IC.p, v => { IC.p = v; }));
+    else f.append(icNum('p, p_rgh (Pa)', TP.pRef, v => { TP.pRef = v; }, { min: 0 }), icNum('T (K)', IC.T, v => { IC.T = v; }));
+    if (P.turb) {
+      hd(f, 'Turbulence');
+      const t = turbInit(), key = om ? 'om' : 'eps';
+      f.append(icNum('k (m\u00b2/s\u00b2)', r5(IC.kV ?? t.k), v => { IC.kV = v; }, { min: 0 }),
+        icNum(om ? 'omega (1/s)' : 'epsilon (m\u00b2/s\u00b3)', r5(IC[key + 'V'] ?? t[key]), v => { IC[key + 'V'] = v; }, { min: 0 }),
+        icNum('nut (m\u00b2/s)', IC.nutV ?? 0, v => { IC.nutV = v; }, { min: 0 }));
+      hd(f, 'Estimate k and ' + (om ? '\u03c9' : '\u03b5'));
+      const inf = el('div', { className: 'info' });
+      const upd = () => { const e = turbInit(); inf.innerHTML = 'U ref ' + fmt(e.Um) + ' m/s (from the inlet)<br>k ' + e.k.toPrecision(4) + '<br>' + (om ? 'omega ' + e.om.toPrecision(4) : 'epsilon ' + e.eps.toPrecision(4)); };
+      const apply = el('button', { textContent: 'Apply estimate' });
+      apply.onclick = () => { IC.kV = IC.omV = IC.epsV = null; renderPhysics(); };
+      f.append(icNum('intensity (%)', IC.Tu, v => { IC.Tu = v; upd(); }, { min: 0 }), icNum('length scale (m)', IC.L, v => { IC.L = v; upd(); }, { min: 0 }), inf, el('div', { className: 'row' }, apply));
+      upd();
+    }
+
+    // Boundary conditions
+    f = $('pbcForm'); f.innerHTML = '';
+    patchList().forEach(pt => {
+      const b = bcOf(pt), card = el('div', { className: 'so' });
+      card.append(el('div', { className: 'so-head' }, el('span', { className: 'kind', textContent: pt.name + '  (' + pt.type + ')', style: 'flex:1;font-family:var(--mono)' })));
+      const ks = selectRow('type', KINDS, b.kind, v => { b.kind = v; renderPhysics(); });
+      if (b.locked) ks.querySelector('select').disabled = true;
+      card.append(ks);
+      if (b.kind === 'inlet') { card.append(vec3('U (m/s)', b.U, () => {})); if (comp) card.append(scalarRow('T (K)', b.T, v => { b.T = v; })); }
+      else if (b.kind === 'outlet') card.append(note(comp ? 'p_rgh fixed to pRef; flow may leave freely.' : 'p fixed at 0; U uses inletOutlet.'));
+      else if (b.kind === 'wall' && comp) {
+        card.append(selectRow('heat', [['adiabatic', 'Adiabatic'], ['fixed', 'Fixed T']], b.wallT, v => { b.wallT = v; renderPhysics(); }));
+        if (b.wallT === 'fixed') card.append(scalarRow('T (K)', b.Tw, v => { b.Tw = v; }));
+      }
+      f.append(card);
+    });
+    if (!f.children.length) f.append(note('No patches yet.'));
+  }
+
+  function physicsFiles() {
+    const comp = P.comp === 'compressible', om = P.model === 'kOmegaSST', pts = patchList(), t = turbInit(), out = [];
+    const U3 = a => `(${a.map(fmt).join(' ')})`, pr = String(TP.pRef);
+    const fld = (name, cls, dims, internal, fn) => {
+      const body = pts.map(pt => {
+        const b = bcOf(pt);
+        const l = b.kind === 'symmetry' ? [pt.type === 'symmetryPlane' ? 'type symmetryPlane;' : 'type symmetry;'] : b.kind === 'empty' ? ['type empty;'] : fn(b);
+        return `    ${pt.name}\n    {\n${l.map(x => '        ' + x).join('\n')}\n    }`;
+      }).join('\n');
+      out.push(['0/' + name, `${HDR(name, cls)}\ndimensions ${dims};\n\ninternalField uniform ${internal};\n\nboundaryField\n{\n${body}\n}\n`]);
+    };
+    const fv = v => ['type fixedValue;', `value uniform ${v};`];
+    const io = v => ['type inletOutlet;', `inletValue uniform ${v};`, `value uniform ${v};`];
+    const S_ = 'volScalarField';
+    fld('U', 'volVectorField', '[0 1 -1 0 0 0 0]', U3(IC.U), b => b.kind === 'inlet' ? fv(U3(b.U)) : b.kind === 'outlet' ? io('(0 0 0)') : ['type noSlip;']);
+    if (!comp) {
+      fld('p', S_, '[0 2 -2 0 0 0 0]', fmt(IC.p), b => b.kind === 'outlet' ? fv('0') : ['type zeroGradient;']);
+    } else {
+      fld('p_rgh', S_, '[1 -1 -2 0 0 0 0]', pr, b => b.kind === 'outlet' ? fv(pr) : ['type fixedFluxPressure;', `value uniform ${pr};`]);
+      fld('p', S_, '[1 -1 -2 0 0 0 0]', pr, () => ['type calculated;', `value uniform ${pr};`]);
+      fld('T', S_, '[0 0 0 1 0 0 0]', fmt(IC.T), b => b.kind === 'inlet' ? fv(fmt(b.T)) : b.kind === 'outlet' ? io(fmt(IC.T)) : b.wallT === 'fixed' ? fv(fmt(b.Tw)) : ['type zeroGradient;']);
+    }
+    if (P.turb) {
+      const e = om ? 'omega' : 'epsilon', ev = om ? (IC.omV ?? t.om) : (IC.epsV ?? t.eps), kv = IC.kV ?? t.k, nv = IC.nutV ?? 0;
+      fld('k', S_, '[0 2 -2 0 0 0 0]', kv, b => b.kind === 'inlet' ? fv(kv) : b.kind === 'outlet' ? io(kv) : ['type kqRWallFunction;', `value uniform ${kv};`]);
+      fld(e, S_, om ? '[0 0 -1 0 0 0 0]' : '[0 2 -3 0 0 0 0]', ev, b => b.kind === 'inlet' ? fv(ev) : b.kind === 'outlet' ? io(ev) : [`type ${e}WallFunction;`, `value uniform ${ev};`]);
+      fld('nut', S_, '[0 2 -1 0 0 0 0]', nv, b => b.kind === 'wall' ? ['type nutkWallFunction;', `value uniform ${nv};`] : ['type calculated;', `value uniform ${nv};`]);
+      if (comp) fld('alphat', S_, '[1 -1 -1 0 0 0 0]', '0', b => b.kind === 'wall' ? ['type compressible::alphatWallFunction;', 'Prt 0.85;', 'value uniform 0;'] : ['type calculated;', 'value uniform 0;']);
+    }
+    if (comp) {
+      out.push(['constant/physicalProperties', `${HDR('physicalProperties')}\nthermoType\n{\n    type            heRhoThermo;\n    mixture         pureMixture;\n    transport       const;\n    thermo          hConst;\n    equationOfState perfectGas;\n    specie          specie;\n    energy          sensibleEnthalpy;\n}\n\nmixture\n{\n    specie { molWeight ${TP.W}; }\n    thermodynamics { Cp ${TP.Cp}; Hf 0; }\n    transport { mu ${TP.mu}; Pr ${TP.Pr}; }\n}\n`]);
+      out.push(['constant/g', `${HDR('g', 'uniformDimensionedVectorField')}\ndimensions [0 1 -2 0 0 0 0];\nvalue ${U3(TP.g)};\n`]);
+      out.push(['constant/pRef', `${HDR('pRef', 'uniformDimensionedScalarField')}\ndimensions [1 -1 -2 0 0 0 0];\nvalue ${pr};\n`]);
+    }
+    return out;
+  }
+
+  // ---------- Left navigation + view buttons ----------
+  (function buildNav() {
+    const fs = Array.from(document.querySelectorAll('aside fieldset'));
+    const pages = [['Mesh', 'Geometry', [0]], ['Mesh', 'BlockMesh', [1, 2, 3]], ['Mesh', 'SnappyHexMesh', [4, 5]], ['Physics', 'Solver', [6]], ['Physics', 'Transport Properties', [11]], ['Physics', 'Turbulence Properties', [12]], ['Physics', 'Initial Conditions', [13]], ['Physics', 'Boundary Conditions', [14]], ['Numerics', 'Numerical Schemes', [9]], ['Numerics', 'Solution Algorithm', [10]], ['Case', 'Parallel', [7]], ['Case', 'Export Case', [8]]];
+    const nav = $('nav'), btns = [];
+    const show = i => { if (pages[i][2][0] >= 11) renderPhysics(); pages.forEach(([, , idx], j) => {
+      idx.forEach(k => fs[k].hidden = j !== i);
+      if (j === i) btns[j].setAttribute('aria-current', 'true'); else btns[j].removeAttribute('aria-current');
+    }); };
+    let lastGroup = '';
+    pages.forEach(([g, t], i) => {
+      if (g !== lastGroup) { const gl = el('div', { className: 'navg', textContent: '\u25be ' + g, title: 'Collapse / expand' });
+        gl.style.cursor = 'pointer'; if (g === 'Numerics') gl.dataset.num = '1';
+        gl.onclick = () => {
+          const close = gl.dataset.closed !== '1';
+          gl.dataset.closed = close ? '1' : '';
+          gl.textContent = (close ? '\u25b8 ' : '\u25be ') + g;
+          nav.querySelectorAll('button[data-g="' + g + '"]').forEach(x => { x.style.display = close ? 'none' : ''; });
+        };
+        nav.append(gl); lastGroup = g; }
+      const b = el('button', { textContent: t }); b.dataset.g = g; if (g === 'Numerics') b.dataset.num = '1'; b.onclick = () => show(i); nav.append(b); btns.push(b);
+    });
+    show(0);
+    const syncNum = () => nav.querySelectorAll('[data-num="1"]').forEach(e => { e.hidden = !NUM.visible; });
+    NUM.onChange = syncNum; syncNum();
+
+    const vbar = el('div', { id: 'vbar' });
+    const look = (dir) => {
+      const dist = camera.position.distanceTo(controls.target) || 5;
+      camera.up.set(0, 0, 1);
+      camera.position.copy(controls.target).addScaledVector(new THREE.Vector3(...dir).normalize(), dist);
+      controls.update();
+    };
+    const mk = (t, f, title) => { const b = el('button', { textContent: t, title }); b.onclick = f; vbar.append(b); };
+    mk('Fit', frameAll, 'Frame everything');
+    const proj = el('button', { textContent: 'Persp', title: 'Switch between perspective and parallel (orthographic) projection' });
+    proj.setAttribute('aria-pressed', 'false');
+    proj.onclick = () => {
+      const o = !camera.isOrthographicCamera;
+      setProjection(o);
+      proj.textContent = o ? 'Ortho' : 'Persp';
+      proj.setAttribute('aria-pressed', String(o));
+    };
+    vbar.append(proj);
+    const rot = el('button', { textContent: 'Free', title: 'Free: rotate about every axis (X, Y and Z). Orbit: keep Z up.' });
+    rot.setAttribute('aria-pressed', 'true');
+    rot.onclick = () => {
+      const free = controls === orbit;               // switching to free?
+      const from = controls, to = free ? track : orbit;
+      to.target.copy(from.target);
+      from.enabled = false;
+      if (!free) { camera.up.set(0, 0, 1); camera.lookAt(orbit.target); }
+      to.enabled = true; controls = to; to.update();
+      rot.textContent = free ? 'Free' : 'Orbit';
+      rot.setAttribute('aria-pressed', String(free));
+    };
+    vbar.append(rot);
+    [['+X', [1, 0, 0]], ['−X', [-1, 0, 0]], ['+Y', [0, 1, 0]], ['−Y', [0, -1, 0]], ['+Z', [0, 0.0001, 1]], ['−Z', [0, 0.0001, -1]]]
+      .forEach(([t, d]) => mk(t, () => look(d), 'View from ' + t));
+    view.parentNode.appendChild(vbar);
+  })();
+
+  // ---------- Boundaries (blockMesh patches) ----------
+  const FACES = [['X− Face', '0 4 7 3'], ['X+ Face', '1 2 6 5'], ['Y− Face', '0 1 5 4'], ['Y+ Face', '3 7 6 2'], ['Z− Face', '0 3 2 1'], ['Z+ Face', '4 5 6 7']];
+  const BC_NAMES = ['inlet', 'outlet', 'wall', 'symmetry', 'frontAndBack', 'floor', 'ceiling'];
+  const BC_TYPES = [['patch', 'Patch'], ['wall', 'Wall'], ['empty', 'Empty'], ['symmetryPlane', 'Symmetry plane'], ['symmetry', 'Symmetry']];
+  const BC = [['inlet', 'patch'], ['outlet', 'patch'], ['wall', 'wall'], ['wall', 'wall'], ['wall', 'wall'], ['wall', 'wall']].map(([name, type]) => ({ name, type }));
+
+  function bcConflicts() {
+    const seen = {}, bad = new Set();
+    BC.forEach(b => { if (seen[b.name] && seen[b.name] !== b.type) bad.add(b.name); seen[b.name] = seen[b.name] || b.type; });
+    return [...bad];
+  }
+  (function buildBC() {
+    const f = $('bcForm');
+    const warn = el('div', { className: 'so-warn', hidden: true });
+    FACES.forEach(([label], i) => {
+      const row = el('div', { className: 'so-row', style: 'grid-template-columns:64px 1fr 1fr' }, el('span', { className: 'h', textContent: label }));
+      const nm = el('input', { type: 'text', value: BC[i].name, spellcheck: false, title: 'Patch name: pick a suggestion or type your own' });
+      nm.setAttribute('list', 'bcNames');
+      nm.onchange = () => {
+        const v = nm.value.trim().replace(/[^A-Za-z0-9_]/g, '_');
+        if (!v) { nm.value = BC[i].name; return; }
+        nm.value = v; BC[i].name = v; changed();
+      };
+      const ty = selectEl(BC_TYPES, BC[i].type, v => { BC[i].type = v; changed(); });
+      nm.style.gridColumn = ty.style.gridColumn = 'auto';
+      nm.setAttribute('aria-label', label + ' patch name'); ty.setAttribute('aria-label', label + ' patch type');
+      row.append(nm, ty); f.append(row);
+    });
+    function changed() {
+      const bad = bcConflicts();
+      warn.hidden = !bad.length;
+      warn.textContent = bad.length ? 'Faces sharing the name "' + bad.join('", "') + '" have different types; the first face\'s type is used.' : '';
+      rebuildDomain();
+    }
+    f.append(warn);
+    const dl = el('datalist', { id: 'bcNames' });
+    BC_NAMES.forEach(n => dl.append(el('option', { value: n })));
+    f.append(dl);
+  })();
+
+  function boundaryText() {
+    const groups = new Map();
+    FACES.forEach(([, quad], i) => {
+      const b = BC[i];
+      if (!groups.has(b.name)) groups.set(b.name, { type: b.type, faces: [] });
+      groups.get(b.name).faces.push(quad);
+    });
+    const out = [];
+    groups.forEach((g, n) => out.push(`    ${n}\n    {\n        type ${g.type};\n        faces\n        (\n${g.faces.map(q => `            (${q})`).join('\n')}\n        );\n    }`));
+    return out.join('\n');
+  }
+
+  // ---------- File input ----------
+  async function loadFiles(fileList) {
+    setGeoTab('tri');
+    const files = Array.from(fileList).filter(f => /\.(stl|obj|stp|step)$/i.test(f.name));
+    if (!files.length) { alert('Please choose .stl, .obj, .stp or .step files.'); return; }
+    const before = items.length;
+    const busy = $('stepBusy');
+    for (const f of files) {
+      try {
+        if (/\.(stp|step)$/i.test(f.name)) {
+          busy.hidden = false; busy.textContent = 'Converting ' + f.name + ' (STEP \u2192 mesh)\u2026';
+          await new Promise(r => setTimeout(r, 30));   // let the message paint
+          await addSTEP(f.name, await f.arrayBuffer());
+        } else if (/\.obj$/i.test(f.name)) {
+          addSTL(f.name, null, parseOBJ(new TextDecoder().decode(await f.arrayBuffer())));
+        } else addSTL(f.name, await f.arrayBuffer());
+      } catch (e) { alert(f.name + ': ' + e.message); }
+      finally { busy.hidden = true; }
+    }
+    if (items.length === before) return;
+    // first import with a default domain: wrap the geometry automatically
+    if (before === 0) fitToBBox(); else rebuildDomain();
+    frameAll();
+  }
+
+  $('file').addEventListener('change', e => { loadFiles(e.target.files); e.target.value = ''; });
+  $('importBtn').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('file').click(); } });
+  $('clearBtn').addEventListener('click', () => {
+    items.splice(0).forEach(it => { geomGroup.remove(it.mesh); it.mesh.geometry.dispose(); });
+    renderFileList(); updateBBox();
+  });
+  $('units').addEventListener('change', () => { applyUnits(); });
+  $('fitBtn').addEventListener('click', () => { fitToBBox(); frameAll(); });
+
+  ['minx','miny','minz','maxx','maxy','maxz','nx','ny','nz'].forEach(id => $(id).addEventListener('input', rebuildDomain));
+  $('showGrid').addEventListener('change', rebuildDomain);
+
+  // Drag & drop
+  const drop = $('drop');
+  let dragDepth = 0;
+  window.addEventListener('dragenter', e => { e.preventDefault(); dragDepth++; drop.style.display = 'flex'; });
+  window.addEventListener('dragleave', e => { e.preventDefault(); if (--dragDepth <= 0) { dragDepth = 0; drop.style.display = 'none'; } });
+  window.addEventListener('dragover', e => e.preventDefault());
+  window.addEventListener('drop', e => { e.preventDefault(); dragDepth = 0; drop.style.display = 'none'; if (e.dataTransfer.files.length) loadFiles(e.dataTransfer.files); });
+
+  // Output
+  $('dlBtn').addEventListener('click', () => {
+    const blob = new Blob([$('dict').value], { type: 'text/plain' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'blockMeshDict';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+  $('copyBtn').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText($('dict').value); $('copyBtn').textContent = 'Copied'; }
+    catch (e) { $('dict').select(); document.execCommand('copy'); $('copyBtn').textContent = 'Copied'; }
+    setTimeout(() => $('copyBtn').textContent = 'Copy', 1200);
+  });
+
+  // init
+  renderFileList();
+  rebuildDomain();
+  frameAll();
+})();
+</script>
+</body>
+</html>
